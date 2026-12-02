@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>InvitaStudio Pro — Atelier de Invitaciones Virtuales, Catering & Gestión RSVP</title>
+
+  <!-- Tipografías Base + Catálogo Asíncrono sin bloqueo de renderizado -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- ACTIVE_FONT_INJECT -->
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Allura&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,400&family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Dancing+Script:wght@600;700&family=Fredoka:wght@500;600&family=Great+Vibes&family=Josefin+Sans:wght@400;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Marcellus&family=Montserrat:wght@400;600;700&family=Parisienne&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Prata&family=Sacramento&family=Tangerine:wght@700&family=Tenor+Sans&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons (Direct CDN sin redirecciones + defer) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <!-- Canvas Confetti -->
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <!-- QRious (Motor QR ISO-18004 Real en Canvas de Alta Definición) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+  <!-- QRCode Fallback -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="h-screen w-screen flex flex-col bg-[#faf6f0] text-[#3b302b] select-none md:select-auto overflow-hidden">
+  <script>
+    window.__retryImg = function (img) {
+      var n = parseInt(img.getAttribute('data-retry') || '0', 10);
+      if (n >= 3) return;
+      img.setAttribute('data-retry', String(n + 1));
+      var base = img.getAttribute('data-orig-src') || img.src;
+      img.setAttribute('data-orig-src', base);
+      setTimeout(function () {
+        img.src = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'r=' + (n + 1);
+      }, 700 * (n + 1));
+    };
+    window.__openEnvelopeEarly = function () {
+      var el = document.getElementById('envelopeOverlay');
+      if (el) el.classList.add('opened');
+      window.__openedEarly = true;
+      var sc = document.getElementById('invitationScrollArea');
+      if (sc) sc.scrollTop = 0;
+    };
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'guest' || params.get('gid') || params.get('guest')) {
+        document.body.classList.add('guest-standalone-mode', 'guest-locked-mode');
+      }
+    })();
+  </script>
+
+  <!-- ========================================================================
+       BARRA SUPERIOR CÁLIDA, DELICADA & 100% RESPONSIVE (Sin recortes en ninguna pantalla)
+       ======================================================================== -->
+  <header class="studio-chrome h-14 shrink-0 bg-[#fffdf9]/95 backdrop-blur-md border-b border-[#e8dfd3] px-2.5 sm:px-4 lg:px-5 flex items-center justify-between gap-2 z-40 shadow-[0_2px_15px_-4px_rgba(120,90,65,0.06)] w-full overflow-hidden">
+    <!-- Zona 1: Marca Atelier Compacta -->
+    <div class="flex items-center gap-2 shrink-0 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#d68c76] to-[#b86b55] flex items-center justify-center shadow-sm shadow-[#c87a65]/25 shrink-0">
+        <i data-lucide="heart-handshake" class="w-4 h-4 text-white"></i>
+      </div>
+      <div class="flex items-center gap-1.5 whitespace-nowrap">
+        <span class="font-bold tracking-tight text-[#3b302b]" style="font-family: 'Cormorant Garamond', serif; font-size: 1.2rem;">InvitaStudio</span>
+        <span class="hidden xl:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#f9ece8] text-[#b56752] border border-[#e8cfc7]">Atelier</span>
+      </div>
+    </div>
+
+    <!-- Zona 2: Navegación Central (PC / Notebook Responsive) -->
+    <nav class="hidden lg:flex items-center bg-[#f4ede4] p-1 rounded-2xl border border-[#e5d9ca] shrink-0">
+      <button onclick="app.switchMainView('studio')" id="navBtn-studio" class="main-nav-btn px-3 xl:px-4 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-[#c87a65] text-white shadow-sm whitespace-nowrap transition">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>1. Estudio & Tarjeta</span>
+      </button>
+      <button onclick="app.switchMainView('guests')" id="navBtn-guests" class="main-nav-btn px-3 xl:px-4 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-[#6e5f55] hover:text-[#3b302b] whitespace-nowrap transition">
+        <i data-lucide="users" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>2. Invitados & Menús</span>
+        <span id="navGuestBadge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-[#e9f5ee] text-[#3f7a5e] border border-[#c5e3d2] font-bold">0</span>
+      </button>
+      <button onclick="app.switchMainView('share')" id="navBtn-share" class="main-nav-btn px-3 xl:px-4 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-[#6e5f55] hover:text-[#3b302b] whitespace-nowrap transition">
+        <i data-lucide="qr-code" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>3. Compartir & QR</span>
+      </button>
+    </nav>
+
+    <!-- Zona 3: Acciones Rápidas Derecha (Siempre visibles y sin recortarse) -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button onclick="app.toggleStandaloneGuestMode(true)" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#e9f5ee] hover:bg-[#daf0e3] text-[#3b7559] border border-[#c2e2cf] flex items-center gap-1.5 transition whitespace-nowrap shadow-sm" title="Ver cómo la recibe el invitado en pantalla completa">
+        <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0"></i>
+        <span class="hidden sm:inline">Vista Invitado</span>
+      </button>
+      <button onclick="app.printEventReport()" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#fbf3e6] hover:bg-[#f6e8d0] text-[#9c6d32] border border-[#ebd7b7] flex items-center gap-1.5 transition whitespace-nowrap shadow-sm" title="Imprimir o guardar PDF para el salón y catering">
+        <i data-lucide="printer" class="w-3.5 h-3.5 shrink-0"></i>
+        <span class="hidden xl:inline">Reporte PDF</span>
+      </button>
+      <button onclick="app.exportGuestCSV()" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-[#f5efe8] text-[#5c4d44] border border-[#e2d6c8] flex items-center gap-1.5 transition whitespace-nowrap shadow-sm" title="Descargar planilla Excel (.CSV) compilada para Salón y Catering">
+        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-[#c87a65] shrink-0"></i>
+        <span>Excel (.CSV)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Botón flotante para salir del Modo Invitado Pantalla Completa -->
+  <div id="exitStandaloneBanner" class="hidden fixed top-3 right-3 z-50 flex items-center gap-2 bg-[#fffdf9]/95 backdrop-blur-md text-[#3b302b] px-4 py-2 rounded-full border border-[#dfd2c3] shadow-xl">
+    <span class="text-xs text-[#4d8b6e] font-semibold flex items-center gap-1.5">
+      <span class="w-2 h-2 rounded-full bg-[#4d8b6e] animate-pulse"></span>
+      Vista Real del Invitado
+    </span>
+    <button onclick="app.toggleStandaloneGuestMode(false)" class="ml-2 px-3 py-1 rounded-full bg-[#c87a65] hover:bg-[#b56752] text-white text-xs font-semibold transition shadow-sm">
+      Volver al Estudio
+    </button>
+  </div>
+
+  <!-- ========================================================================
+       CONTENEDOR PRINCIPAL DE TRABAJO (100% RESPONSIVE)
+       ======================================================================== -->
+  <main class="flex-1 flex flex-col lg:flex-row min-h-0 w-full overflow-hidden relative pb-14 lg:pb-0">
+
+    <!-- ======================================================================
+         VISTA 1A: PANEL EDITOR MODULAR (Izquierda en PC, Pestaña 1 en Móvil)
+         ====================================================================== -->
+    <section id="panelEditor" class="studio-chrome w-full lg:w-[390px] xl:w-[440px] 2xl:w-[490px] border-r border-[#e8dfd3] bg-[#faf6f0] flex flex-col h-full min-h-0 overflow-hidden shrink-0">
+
+      <!-- Barra de Plantilla Base y Botón Nuevo Evento -->
+      <div class="px-3.5 py-2 bg-[#f4ede4] border-b border-[#e5d9ca] flex items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] font-semibold text-[#6e5f55] flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5 text-[#c87a65] shrink-0"></i> Plantilla:
+        </span>
+        <div class="flex items-center gap-1.5 flex-1 min-w-0 justify-end">
+          <select id="presetSelector" onchange="app.loadPreset(this.value)" class="flex-1 min-w-0 bg-white text-xs font-semibold text-[#3b302b] rounded-xl px-2.5 py-1.5 border border-[#dfd2c3] focus:border-[#c87a65] focus:outline-none cursor-pointer truncate shadow-sm">
+            <option value="xv">🌸 Mis 15 Años (Valentina)</option>
+            <option value="wedding">💍 Boda Civil & Fiesta (Sofía & Mateo)</option>
+            <option value="salon">🏛️ Modo Salón de Fiestas (Salón Imperial)</option>
+            <option value="kids">🎈 Cumple Infantil (Bauti 5 Años)</option>
+          </select>
+          <button onclick="app.resetToBlankEvent()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#f9ece8] text-[#7d6e65] hover:text-[#b56752] border border-[#dfd2c3] text-[11px] font-semibold flex items-center gap-1 transition shadow-sm shrink-0" title="Empezar un evento limpio desde cero">
+            <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+            <span>Nuevo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sub-navegación de pasos del Editor -->
+      <div class="grid grid-cols-4 gap-1 p-1.5 bg-[#fffdf9] border-b border-[#e8dfd3] shrink-0">
+        <button onclick="app.switchEditorTab('design')" id="edTabBtn-design" class="ed-tab-btn py-1.5 px-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 bg-[#f9ece8] text-[#b56752] border border-[#e8cfc7] shadow-sm">
+          <i data-lucide="palette" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">1. Estilo</span>
+        </button>
+        <button onclick="app.switchEditorTab('media')" id="edTabBtn-media" class="ed-tab-btn py-1.5 px-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 text-[#7d6e65] hover:text-[#3b302b] border border-transparent">
+          <i data-lucide="image-plus" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">2. Fotos</span>
+        </button>
+        <button onclick="app.switchEditorTab('details')" id="edTabBtn-details" class="ed-tab-btn py-1.5 px-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 text-[#7d6e65] hover:text-[#3b302b] border border-transparent">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">3. Lugar</span>
+        </button>
+        <button onclick="app.switchEditorTab('sections')" id="edTabBtn-sections" class="ed-tab-btn py-1.5 px-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 text-[#7d6e65] hover:text-[#3b302b] border border-transparent">
+          <i data-lucide="layers" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">4. Detalles</span>
+        </button>
+      </div>
+
+      <!-- Contenido Scrollable del Editor -->
+      <div class="flex-1 overflow-y-auto p-3 space-y-3.5 min-h-0">
+
+        <!-- SUB-TAB 1: DISEÑO, 20 TIPOGRAFÍAS, TEMA Y SELLO DE LACRE -->
+        <div id="edTab-design" class="ed-tab-content space-y-3.5">
+          <div class="studio-card p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#b56752] flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Identidad del Evento
+              </h3>
+              <span class="text-[10px] font-semibold text-[#4d8b6e] bg-[#e9f5ee] border border-[#c5e3d2] px-2 py-0.5 rounded-full">En vivo</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Categoría / Encabezado Superior</label>
+                <input type="text" id="inp-badge" oninput="app.updateField('badge', this.value)" placeholder="Ej: MIS 15 AÑOS / NUESTRA BODA" class="w-full studio-input px-2.5 py-1.5 text-xs font-medium" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Iniciales Lacre</label>
+                <input type="text" id="inp-sealInitials" maxlength="6" oninput="app.updateField('sealInitials', this.value)" placeholder="Ej: V / S&M" class="w-full studio-input px-2.5 py-1.5 text-xs font-bold text-[#9c6d32] text-center" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Título / Nombre de Protagonista(s)</label>
+              <input type="text" id="inp-title" oninput="app.updateField('title', this.value)" placeholder="Ej: Valentina / Sofía & Mateo" class="w-full studio-input px-3 py-1.5 text-sm font-semibold" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Mensaje Cálido de Bienvenida</label>
+              <textarea id="inp-subtitle" rows="2" oninput="app.updateField('subtitle', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs resize-none leading-relaxed"></textarea>
+            </div>
+          </div>
+
+          <!-- Selector de Tema Visual + Color del Sello Adaptado -->
+          <div class="studio-card p-3.5 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#b56752] flex items-center gap-1.5">
+              <i data-lucide="palette" class="w-3.5 h-3.5"></i> Atmósfera de Color & Sello de Lacre
+            </h3>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="themeButtonsGrid">
+              <button onclick="app.setTheme('editorial')" data-theme="editorial" class="theme-Option-btn p-2 rounded-2xl border border-[#e5d9ca] bg-[#fcf9f5] hover:border-[#c87a65] text-left transition flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded-full bg-[#faf6ef] border-2 border-[#a67b4e] shrink-0 shadow-inner"></span>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-[#3b302b] truncate">Marfil & Oro</div>
+                  <div class="text-[10px] text-[#8c7b70] truncate">Lacre Oro Viejo</div>
+                </div>
+              </button>
+              <button onclick="app.setTheme('romantic')" data-theme="romantic" class="theme-Option-btn p-2 rounded-2xl border border-[#e5d9ca] bg-[#fcf9f5] hover:border-[#c87a65] text-left transition flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded-full bg-[#fff8f8] border-2 border-[#be5b72] shrink-0 shadow-inner"></span>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-[#3b302b] truncate">Rosa Blush</div>
+                  <div class="text-[10px] text-[#8c7b70] truncate">Lacre Peonía</div>
+                </div>
+              </button>
+              <button onclick="app.setTheme('boho')" data-theme="boho" class="theme-Option-btn p-2 rounded-2xl border border-[#e5d9ca] bg-[#fcf9f5] hover:border-[#c87a65] text-left transition flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded-full bg-[#f5f7f2] border-2 border-[#577a60] shrink-0 shadow-inner"></span>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-[#3b302b] truncate">Boho Salvia</div>
+                  <div class="text-[10px] text-[#8c7b70] truncate">Lacre Eucalipto</div>
+                </div>
+              </button>
+              <button onclick="app.setTheme('neon')" data-theme="neon" class="theme-Option-btn p-2 rounded-2xl border border-[#e5d9ca] bg-[#fcf9f5] hover:border-[#c87a65] text-left transition flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded-full bg-[#fcf8ff] border-2 border-[#8f5da3] shrink-0 shadow-inner"></span>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-[#3b302b] truncate">Lavanda Soirée</div>
+                  <div class="text-[10px] text-[#8c7b70] truncate">Lacre Malva</div>
+                </div>
+              </button>
+              <button onclick="app.setTheme('royal')" data-theme="royal" class="theme-Option-btn p-2 rounded-2xl border border-[#e5d9ca] bg-[#fcf9f5] hover:border-[#c87a65] text-left transition flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded-full bg-[#fbf8f3] border-2 border-[#b3873b] shrink-0 shadow-inner"></span>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-[#3b302b] truncate">Perla & Gala</div>
+                  <div class="text-[10px] text-[#8c7b70] truncate">Lacre Rubí Suave</div>
+                </div>
+              </button>
+              <button onclick="app.setTheme('kids')" data-theme="kids" class="theme-Option-btn p-2 rounded-2xl border border-[#e5d9ca] bg-[#fcf9f5] hover:border-[#c87a65] text-left transition flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded-full bg-[#fffdf7] border-2 border-[#df7356] shrink-0 shadow-inner"></span>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-[#3b302b] truncate">Durazno & Sol</div>
+                  <div class="text-[10px] text-[#8c7b70] truncate">Lacre Damasco</div>
+                </div>
+              </button>
+              <button onclick="app.setTheme('carbon')" data-theme="carbon" class="theme-Option-btn sm:col-span-3 p-2.5 rounded-2xl border border-[#27272d] bg-[#121216] hover:border-[#71717a] text-left transition flex items-center justify-between gap-2 min-w-0 shadow-sm">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-5 h-5 rounded-full bg-gradient-to-br from-[#2b2b33] to-[#050507] border-2 border-[#d4d4d8] shrink-0 shadow-inner"></span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-[#f4f4f6] truncate">Negro Diamante &amp; Carbono</div>
+                    <div class="text-[10px] text-[#a1a1aa] truncate">Total Black • Lacre Obsidiana &amp; Platino</div>
+                  </div>
+                </div>
+                <span class="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#202027] text-[#e4e4e7] border border-[#3f3f46] font-bold shrink-0">Total Black</span>
+              </button>
+            </div>
+
+            <!-- Forma del Sello de Cera + Switch Sobre -->
+            <div class="pt-2.5 border-t border-[#efe6dc] grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+              <div>
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Molde de Cera Artesanal</label>
+                <select id="inp-waxShape" onchange="app.updateField('waxShape', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs font-medium cursor-pointer">
+                  <option value="classic-drops">🕯️ Cera Derretida con Gotas</option>
+                  <option value="royal-wave">👑 Lacre Orgánico Real</option>
+                  <option value="vintage-drip">📜 Sello Antiguo con Derrame</option>
+                </select>
+              </div>
+              <div class="flex items-center justify-between bg-[#fcf9f5] border border-[#e8dfd3] rounded-xl px-3 py-2 mt-auto">
+                <span class="text-xs font-medium text-[#4a3d36]">Sobre con Sello Lacre</span>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input type="checkbox" id="inp-enableEnvelope" onchange="app.updateField('enableEnvelope', this.checked)" class="sr-only peer">
+                  <div class="w-9 h-5 bg-[#d8c8b8] rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#c87a65]"></div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- SELECTOR DE 20 TIPOGRAFÍAS EN VIVO -->
+          <div class="studio-card p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#b56752] flex items-center gap-1.5">
+                <i data-lucide="type" class="w-3.5 h-3.5"></i> Catálogo de 20 Tipografías de Autor
+              </h3>
+              <span id="activeFontBadge" class="text-[10px] font-semibold text-[#b56752] bg-[#f9ece8] px-2 py-0.5 rounded-full border border-[#e8cfc7]">Great Vibes</span>
+            </div>
+
+            <p class="text-[11px] text-[#7d6e65]">
+              Elegí la caligrafía artística para el título principal y el grabado artesanal en el sello de lacre:
+            </p>
+
+            <div id="fontGridSelector" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 2: CARGA INTELIGENTE DE FOTOS Y PUNTO FOCAL -->
+        <div id="edTab-media" class="ed-tab-content hidden space-y-3.5">
+          <div class="studio-card p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#b56752] flex items-center gap-1.5">
+                <i data-lucide="crop" class="w-3.5 h-3.5"></i> Foto de Portada & Encuadre Inteligente
+              </h3>
+              <span id="compressionBadge" class="text-[10px] font-semibold bg-[#e9f5ee] text-[#3f7a5e] px-2 py-0.5 rounded-full border border-[#c5e3d2]">Optimización Auto</span>
+            </div>
+
+            <p class="text-[11px] text-[#7d6e65] leading-relaxed">
+              Subí cualquier foto desde tu compu o celular. Se optimiza automáticamente para abrir al instante. <strong>Tocá sobre la miniatura</strong> para elegir el punto focal.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <div id="focalPickerBox" onclick="app.handleFocalClick(event)" class="focal-picker-container h-44 bg-[#f4ede4] relative group">
+                <img id="focalPreviewImg" src="" alt="Portada" class="w-full h-full object-cover pointer-events-none" />
+                <div id="focalReticle" class="focal-reticle" style="left: 50%; top: 35%;"></div>
+                <div class="absolute bottom-2 inset-x-2 bg-[#3b302b]/80 backdrop-blur-sm text-[10px] text-center py-1 px-2 rounded-lg text-[#faf6f0] pointer-events-none">
+                  🎯 Tocá para fijar foco (<span id="focalCoordsLabel">50%, 35%</span>)
+                </div>
+              </div>
+
+              <div class="space-y-2.5">
+                <label class="w-full py-2.5 px-3 rounded-xl studio-btn-primary text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer">
+                  <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                  <span>Subir Foto de Portada</span>
+                  <input type="file" accept="image/*" class="hidden" onchange="app.handleCoverUpload(event)" />
+                </label>
+
+                <div>
+                  <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">O pegar enlace de foto (URL):</label>
+                  <input type="url" id="inp-coverUrl" oninput="app.updateField('coverImage', this.value)" placeholder="https://..." class="w-full studio-input px-2.5 py-1.5 text-xs" />
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[11px] font-medium text-[#6e5f55] mb-1">
+                    <span>Velo cálido sobre la foto</span>
+                    <span id="overlayOpacityVal" class="font-bold text-[#b56752]">45%</span>
+                  </div>
+                  <input type="range" id="inp-overlayOpacity" min="10" max="85" value="45" oninput="app.updateField('overlayOpacity', this.value)" class="w-full accent-[#c87a65] cursor-pointer" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Galería de Fotos Multi-Carga -->
+          <div class="studio-card p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#b56752] flex items-center gap-1.5">
+                <i data-lucide="images" class="w-3.5 h-3.5"></i> Álbum de Fotos en la Invitación
+              </h3>
+              <label class="px-3 py-1.5 rounded-xl bg-[#f9ece8] hover:bg-[#f3ddd6] text-[#b56752] border border-[#e8cfc7] text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition shadow-sm">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Sumar Fotos
+                <input type="file" accept="image/*" multiple class="hidden" onchange="app.handleGalleryUpload(event)" />
+              </label>
+            </div>
+            <p class="text-[11px] text-[#7d6e65]">Podés elegir varias fotos juntas. Los invitados podrán tocarlas para verlas en pantalla completa.</p>
+            <div id="editorGalleryGrid" class="grid grid-cols-4 gap-2 pt-1"></div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 3: FECHA, WHATSAPP ANFITRIÓN, LUGARES & CRONOGRAMA -->
+        <div id="edTab-details" class="ed-tab-content hidden space-y-3.5">
+          <datalist id="studioTimeOptions"></datalist>
+
+          <div class="studio-card p-3.5 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#b56752] flex items-center gap-1.5">
+              <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i> Fecha, Hora & Cuenta Regresiva
+            </h3>
+
+            <!-- Selector Desplegable Rápido de Fecha (Día / Mes / Año) +Hora Desplegable y Manual -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <div class="sm:col-span-7">
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Fecha del Evento (Desplegable o Manual)</label>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <select id="sel-eventDay" onchange="app.onDateDropdownChange()" class="studio-input px-2 py-1.5 text-xs font-semibold cursor-pointer" title="Día"></select>
+                  <select id="sel-eventMonth" onchange="app.onDateDropdownChange()" class="studio-input px-2 py-1.5 text-xs font-semibold cursor-pointer" title="Mes"></select>
+                  <select id="sel-eventYear" onchange="app.onDateDropdownChange()" class="studio-input px-2 py-1.5 text-xs font-semibold cursor-pointer" title="Año"></select>
+                </div>
+              </div>
+
+              <div class="sm:col-span-5">
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Hora de Inicio (Desplegable / Manual)</label>
+                <div class="relative flex items-center">
+                  <input
+                    type="text"
+                    id="inp-eventTime"
+                    list="studioTimeOptions"
+                    oninput="app.onMainTimeInput(this.value)"
+                    placeholder="21:00 hs"
+                    class="w-full studio-input pl-2.5 pr-8 py-1.5 text-xs font-semibold"
+                  />
+                  <select
+                    id="sel-eventTime"
+                    aria-label="Elegir hora de inicio"
+                    onchange="if(this.value){ app.onMainTimeSelect(this.value); this.value=''; }"
+                    class="time-quick-select absolute right-0 inset-y-0 w-7 opacity-0 cursor-pointer"
+                    title="Desplegar lista de horarios"
+                  ></select>
+                  <span class="pointer-events-none absolute right-2 text-[11px] text-[#8c7b70]">▾</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+              <div class="sm:col-span-5">
+                <label class="block text-[10px] font-medium text-[#8c7b70] mb-1">Almanaque directo / Ingreso manual:</label>
+                <input type="datetime-local" id="inp-eventDate" oninput="app.updateField('eventDate', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+              </div>
+              <div class="sm:col-span-7">
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Texto de Fecha Visible (Se autocompleta o editá manual)</label>
+                <div class="relative flex items-center">
+                  <input
+                    type="text"
+                    id="inp-dateDisplay"
+                    oninput="app.updateField('dateDisplay', this.value)"
+                    placeholder="Sábado 21 de Noviembre • 21:00 hs"
+                    class="w-full studio-input pl-2.5 pr-8 py-1.5 text-xs"
+                  />
+                  <select
+                    id="sel-dateDisplayQuick"
+                    aria-label="Elegir formato de fecha visible"
+                    onchange="if(this.value){ app.updateField('dateDisplay', this.value); this.value=''; }"
+                    class=" absolute right-0 inset-y-0 w-7 opacity-0 cursor-pointer"
+                    title="Desplegar formatos sugeridos de fecha"
+                  ></select>
+                  <span class="pointer-events-none absolute right-2 text-[11px] text-[#8c7b70]">▾</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-[#efe6dc]">
+              <label class="block text-[11px] font-semibold text-[#4d8b6e] mb-1 flex items-center gap-1">
+                <i data-lucide="message-circle-heart" class="w-3.5 h-3.5"></i> WhatsApp del Anfitrión (Para recibir confirmaciones RSVP)
+              </label>
+              <input type="tel" id="inp-organizerWhatsapp" oninput="app.updateField('organizerWhatsapp', this.value)" placeholder="Ej: 5491123456789 (con código de país)" class="w-full studio-input px-3 py-1.5 text-xs" />
+              <p class="text-[10px] text-[#8c7b70] mt-1">Al confirmar asistencia, el invitado podrá enviarte su pase y menús directo a este WhatsApp.</p>
+            </div>
+          </div>
+
+          <div class="studio-card p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#b56752] flex items-center gap-1.5">
+                <i data-lucide="heart" class="w-3.5 h-3.5"></i> 1. Ceremonia Religiosa / Civil (Opcional)
+              </h3>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="inp-showCeremony" onchange="app.updateField('showCeremony', this.checked)" class="sr-only peer">
+                <div class="w-9 h-5 bg-[#d8c8b8] rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#c87a65]"></div>
+              </label>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Lugar de Ceremonia</label>
+                <input type="text" id="inp-ceremonyName" oninput="app.updateField('ceremonyName', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Horario</label>
+                <div class="relative flex items-center">
+                  <input
+                    type="text"
+                    id="inp-ceremonyTime"
+                    list="studioTimeOptions"
+                    oninput="app.updateField('ceremonyTime', this.value)"
+                    placeholder="19:30 hs"
+                    class="w-full studio-input pl-2.5 pr-7 py-1.5 text-xs"
+                  />
+                  <select
+                    aria-label="Seleccionar horario de ceremonia"
+                    onchange="if(this.value){ app.updateField('ceremonyTime', this.value); this.value=''; }"
+                    class="time-quick-select absolute right-0 inset-y-0 w-7 opacity-0 cursor-pointer"
+                    title="Desplegar lista de horarios"
+                  ></select>
+                  <span class="pointer-events-none absolute right-2 text-[11px] text-[#8c7b70]">▾</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Dirección (Activa botón Google Maps)</label>
+              <input type="text" id="inp-ceremonyAddress" oninput="app.updateField('ceremonyAddress', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+
+          <div class="studio-card p-3.5 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#b56752] flex items-center gap-1.5">
+              <i data-lucide="party-popper" class="w-3.5 h-3.5"></i> 2. Salón / Quinta de Festejo
+            </h3>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Nombre del Salón o Quinta</label>
+                <input type="text" id="inp-partyName" oninput="app.updateField('partyName', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Horario</label>
+                <div class="relative flex items-center">
+                  <input
+                    type="text"
+                    id="inp-partyTime"
+                    list="studioTimeOptions"
+                    oninput="app.updateField('partyTime', this.value)"
+                    placeholder="21:00 hs"
+                    class="w-full studio-input pl-2.5 pr-7 py-1.5 text-xs"
+                  />
+                  <select
+                    aria-label="Seleccionar horario del salón"
+                    onchange="if(this.value){ app.updateField('partyTime', this.value); this.value=''; }"
+                    class="time-quick-select absolute right-0 inset-y-0 w-7 opacity-0 cursor-pointer"
+                    title="Desplegar lista de horarios"
+                  ></select>
+                  <span class="pointer-events-none absolute right-2 text-[11px] text-[#8c7b70]">▾</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Dirección Exacta (Para GPS Google Maps)</label>
+              <input type="text" id="inp-partyAddress" oninput="app.updateField('partyAddress', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+
+          <div class="studio-card p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#b56752] flex items-center gap-1.5">
+                <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i> Momentos de la Celebración
+              </h3>
+              <button onclick="app.addTimelineItem()" class="text-xs font-semibold text-[#b56752] hover:bg-[#f3ddd6] bg-[#f9ece8] px-3 py-1 rounded-xl border border-[#e8cfc7] flex items-center gap-1 transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Sumar Momento
+              </button>
+            </div>
+            <div id="editorTimelineList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 4: SECCIONES MODULARES -->
+        <div id="edTab-sections" class="ed-tab-content hidden space-y-3.5">
+          <div class="studio-card p-3.5 space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#b56752] flex items-center gap-1.5">
+              <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i> Orden y Visibilidad de Secciones
+            </h3>
+            <p class="text-[11px] text-[#7d6e65]">Elegí qué bloques mostrar en la tarjeta y ordenalos a tu gusto:</p>
+            <div id="sectionOrderList" class="space-y-1.5 pt-1"></div>
+          </div>
+
+          <div class="studio-card p-3.5 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#b56752] flex items-center gap-1.5">
+              <i data-lucide="shirt" class="w-3.5 h-3.5"></i> Código de Vestimenta (Dress Code)
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Estilo Sugerido</label>
+                <input type="text" id="inp-dressCodeTitle" oninput="app.updateField('dressCodeTitle', this.value)" placeholder="Elegante / Formal" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Nota o Colores Reservados</label>
+                <input type="text" id="inp-dressCodeNote" oninput="app.updateField('dressCodeNote', this.value)" placeholder="Color blanco reservado" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <div class="studio-card p-3.5 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#b56752] flex items-center gap-1.5">
+              <i data-lucide="gift" class="w-3.5 h-3.5"></i> Mesa de Regalos, Alias & Sobres
+            </h3>
+            <div>
+              <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Dedicatoria de Regalos</label>
+              <textarea id="inp-giftText" rows="2" oninput="app.updateField('giftText', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs resize-none"></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Alias Bancario / MP</label>
+                <input type="text" id="inp-giftAlias" oninput="app.updateField('giftAlias', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">CBU / CVU</label>
+                <input type="text" id="inp-giftCbu" oninput="app.updateField('giftCbu', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Titular / Banco</label>
+                <input type="text" id="inp-giftHolder" oninput="app.updateField('giftHolder', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Cofre / Lluvia de Sobres</label>
+                <input type="text" id="inp-giftCashNote" oninput="app.updateField('giftCashNote', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <div class="studio-card p-3.5 space-y-3 border-[#ebd7b7] bg-[#fffcf7]">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#9c6d32] flex items-center gap-1.5">
+                <i data-lucide="building-2" class="w-3.5 h-3.5"></i> Firma del Salón / Wedding Planner
+              </h3>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="inp-enableSalonBranding" onchange="app.updateField('enableSalonBranding', this.checked)" class="sr-only peer">
+                <div class="w-9 h-5 bg-[#d8c8b8] rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#b8864b]"></div>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Nombre del Salón / Estudio</label>
+                <div class="relative flex items-center">
+                  <input
+                    type="text"
+                    id="inp-salonName"
+                    oninput="app.updateField('salonName', this.value)"
+                    placeholder="Se autocompleta con el Salón o escribí manual"
+                    class="w-full studio-input pl-2.5 pr-7 py-1.5 text-xs"
+                  />
+                  <select
+                    id="sel-salonNameQuick"
+                    aria-label="Seleccionar nombre del salón autocompletado"
+                    onchange="if(this.value){ app.updateField('salonName', this.value); this.value=''; }"
+                    class="absolute right-0 inset-y-0 w-7 opacity-0 cursor-pointer"
+                    title="Elegir datos del Salón cargados arriba"
+                  ></select>
+                  <span class="pointer-events-none absolute right-2 text-[11px] text-[#8c7b70]">▾</span>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">WhatsApp Comercial</label>
+                <input type="text" id="inp-salonWhatsapp" oninput="app.updateField('salonWhatsapp', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[#6e5f55] mb-1">Reseña / Servicios del Salón</label>
+              <input type="text" id="inp-salonSlogan" oninput="app.updateField('salonSlogan', this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VISTA 1B: PREVIEW INTERACTIVO EN VIVO (Derecha en PC, Pestaña 2 en Móvil)
+         ====================================================================== -->
+    <section id="panelPreview" class="flex-1 min-w-0 bg-[#f2eae0] flex flex-col items-center justify-between p-2 sm:p-3 lg:px-5 lg:py-3 h-full min-h-0 overflow-hidden relative" style="background-image: radial-gradient(circle at 50% 35%, #faf6f0 0%, #efe5d8 100%);">
+
+      <!-- Barra de Controles del Visor -->
+      <div class="studio-chrome w-full max-w-2xl mb-2 shrink-0 flex flex-wrap items-center justify-between gap-2 bg-[#fffdf9]/90 backdrop-blur-md border border-[#e5d9ca] rounded-2xl px-3 py-1.5 shadow-sm">
+        <div class="flex items-center gap-1 bg-[#f4ede4] p-0.5 rounded-xl border border-[#e5d9ca]">
+          <button onclick="app.setPreviewDevice('mobile')" id="devBtn-mobile" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-[#c87a65] text-white shadow-sm transition">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Celular
+          </button>
+          <button onclick="app.setPreviewDevice('desktop')" id="devBtn-desktop" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-[#7d6e65] hover:text-[#3b302b] transition">
+            <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Formato Web
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-[11px] font-medium text-[#7d6e65] hidden xl:inline">Probar Pase:</span>
+          <select id="previewGuestSelector" onchange="app.simulateGuestPass(this.value)" class="max-w-[210px] sm:max-w-[240px] truncate bg-white border border-[#dfd2c3] rounded-xl px-2.5 py-1 text-xs text-[#3f7a5e] font-semibold focus:outline-none cursor-pointer shadow-sm">
+            <option value="">🌐 Invitación General (Libre)</option>
+          </select>
+        </div>
+
+        <button onclick="app.reopenEnvelope()" class="px-2.5 py-1 rounded-xl bg-[#fbf3e6] hover:bg-[#f5e7cf] text-xs font-semibold text-[#9c6d32] flex items-center gap-1.5 border border-[#ebd7b7] transition shrink-0">
+          <i data-lucide="mail" class="w-3.5 h-3.5"></i> Cerrar Sobre
+        </button>
+      </div>
+
+      <!-- Marco del Dispositivo con la Invitación Renderizada -->
+      <div class="flex-1 w-full flex items-center justify-center min-h-0 overflow-hidden py-0.5">
+        <div id="phoneFrameContainer" class="phone-frame inv-theme-romantic">
+          <div class="phone-notch"></div>
+
+          <!-- SOBRE DE APERTURA CON SELLO DE CERA DERRETIDA REALISTA 3D -->
+          <div id="envelopeOverlay" class="envelope-overlay">
+            <div class="envelope-inner max-w-xs w-full space-y-3 relative z-10 flex flex-col items-center">
+              <div class="text-[11px] uppercase tracking-[0.24em] opacity-75 font-semibold" id="envBadge"></div>
+              <h1 class="invitation-title-font text-5xl sm:text-6xl leading-tight px-2" style="color: var(--inv-primary);" id="envTitle"></h1>
+
+              <div id="envGuestGreeting" class="hidden py-1.5 px-4 rounded-2xl border text-xs font-medium mx-auto shadow-sm" style="background: var(--inv-surface); border-color: var(--inv-border);">
+                Pase especial para <strong id="envGuestName">Familia García</strong> (<span id="envGuestMax">4</span> lugares)
+              </div>
+
+              <!-- SELLO DE CERA DERRETIDA ESTILIZADO CON PROFUNDIDAD EN LAS LETRAS -->
+              <div class="envelope-seal-block py-1.5 flex flex-col items-center">
+                <div onclick="window.app ? app.openEnvelope() : window.__openEnvelopeEarly()" class="wax-seal-wrapper" title="Tocar el sello de lacre para abrir la invitación">
+                  <div id="waxSealSvgContainer" class="w-full h-full"></div>
+                </div>
+                <span class="env-caption text-[11px] opacity-70 mt-2 tracking-wide font-medium">✨ Tocá el sello de lacre para abrir el sobre</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- CONTENIDO SCROLLABLE DE LA INVITACIÓN -->
+          <div id="invitationScrollArea" class="invitation-viewport h-full overflow-y-auto overflow-x-hidden scroll-smooth">
+            <!-- Renderizado dinámico desde app.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VISTA 2: CENTRO DE INVITADOS, CATERING, MESAS & DJ (100% RESPONSIVE)
+         ====================================================================== -->
+    <section id="panelGuests" class="studio-chrome hidden flex-1 min-w-0 bg-[#faf6f0] h-full min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-6">
+      <div class="max-w-7xl mx-auto space-y-4">
+
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 studio-card p-4 sm:p-5 bg-[#fffdf9]">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#e9f5ee] text-[#3f7a5e] border border-[#c5e3d2]">Organizador Cálido 360°</span>
+              <span class="text-xs text-[#8c7b70]">Sincronizado con confirmaciones y planilla de salón</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-[#3b302b] mt-1" style="font-family: 'Cormorant Garamond', serif;">Lista de Invitados, Menús por Integrante, Mesas & DJ</h2>
+            <p class="text-xs text-[#7d6e65] mt-0.5">Registrá cada familia, compartí pases con cupo por WhatsApp y descargá el Excel compilado para el catering.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="app.openNewGuestModal()" class="px-3 py-2 rounded-xl studio-btn-primary text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> + Crear Pase
+            </button>
+            <button onclick="app.openBulkImportModal()" class="px-3 py-2 rounded-xl studio-btn-soft text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-4 h-4 text-[#c87a65]"></i> Importar Lista
+            </button>
+            <button onclick="app.openRsvpModal()" class="px-3 py-2 rounded-xl bg-[#e9f5ee] hover:bg-[#daf0e3] text-[#3f7a5e] border border-[#c5e3d2] text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> Cargar RSVP
+            </button>
+            <button onclick="app.exportGuestCSV()" class="px-3 py-2 rounded-xl bg-[#fbf3e6] hover:bg-[#f5e7cf] text-[#9c6d32] border border-[#ebd7b7] text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="download" class="w-4 h-4"></i> Descargar Excel (.CSV)
+            </button>
+            <button onclick="app.clearAllGuests()" class="px-2.5 py-2 rounded-xl bg-white hover:bg-[#fceeef] text-[#8c7b70] hover:text-[#c95b6b] border border-[#e8dfd3] text-xs font-medium flex items-center gap-1 transition" title="Vaciar la lista de muestra para empezar de cero">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Vaciar
+            </button>
+          </div>
+        </div>
+
+        <!-- KPIs y Compilación de Catering por Plato Individual / DJ -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div class="studio-card p-4 bg-white">
+            <div class="flex items-center justify-between text-xs font-medium text-[#7d6e65]">
+              <span>Asistencia Confirmada</span>
+              <div class="w-7 h-7 rounded-full bg-[#e9f5ee] flex items-center justify-center">
+                <i data-lucide="users" class="w-4 h-4 text-[#4d8b6e]"></i>
+              </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span id="kpiConfirmedTotal" class="text-3xl font-bold text-[#3b302b]">0</span>
+              <span class="text-xs text-[#4d8b6e] font-semibold">cubiertos confirmados</span>
+            </div>
+            <div class="mt-2 text-[11px] text-[#7d6e65] flex items-center justify-between pt-2 border-t border-[#f0e8de]">
+              <span>Adultos: <strong id="kpiAdults" class="text-[#3b302b]">0</strong></span>
+              <span>Niños: <strong id="kpiKids" class="text-[#3b302b]">0</strong></span>
+              <span>No asisten: <strong id="kpiDeclined" class="text-[#c95b6b]">0</strong></span>
+            </div>
+          </div>
+
+          <div class="studio-card p-4 bg-white">
+            <div class="flex items-center justify-between text-xs font-medium text-[#7d6e65]">
+              <span>Pases / Familias Invitadas</span>
+              <div class="w-7 h-7 rounded-full bg-[#f9ece8] flex items-center justify-center">
+                <i data-lucide="ticket" class="w-4 h-4 text-[#c87a65]"></i>
+              </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span id="kpiTotalGroups" class="text-3xl font-bold text-[#3b302b]">0</span>
+              <span class="text-xs text-[#b56752] font-semibold">grupos en lista</span>
+            </div>
+            <div class="mt-2 text-[11px] text-[#7d6e65] flex items-center justify-between pt-2 border-t border-[#f0e8de]">
+              <span>Respondieron: <strong id="kpiRespondedGroups" class="text-[#4d8b6e]">0</strong></span>
+              <span>Pendientes: <strong id="kpiPendingGroups" class="text-[#b8864b]">0</strong></span>
+            </div>
+          </div>
+
+          <div class="studio-card p-4 bg-white">
+            <div class="flex items-center justify-between text-xs font-medium text-[#7d6e65]">
+              <span>Platos por Menú (Catering)</span>
+              <div class="w-7 h-7 rounded-full bg-[#fbf3e6] flex items-center justify-center">
+                <i data-lucide="utensils" class="w-4 h-4 text-[#b8864b]"></i>
+              </div>
+            </div>
+            <div id="kpiDietaryBreakdown" class="mt-2 flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="studio-card p-4 bg-white flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between text-xs font-medium text-[#7d6e65]">
+                <span>Canciones Sugeridas al DJ</span>
+                <div class="w-7 h-7 rounded-full bg-[#f9ece8] flex items-center justify-center">
+                  <i data-lucide="disc-3" class="w-4 h-4 text-[#c87a65]"></i>
+                </div>
+              </div>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiSongsCount" class="text-3xl font-bold text-[#3b302b]">0</span>
+                <span class="text-xs text-[#b56752] font-semibold">temas pedidos</span>
+              </div>
+            </div>
+            <button onclick="app.exportDjPlaylist()" class="mt-2 w-full py-1.5 px-3 rounded-xl bg-[#f9ece8] hover:bg-[#f3ddd6] text-[#b56752] border border-[#e8cfc7] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="music-2" class="w-3.5 h-3.5"></i> Copiar Playlist para el DJ
+            </button>
+          </div>
+        </div>
+
+        <!-- Resumen Rápido de Ocupación por Mesas -->
+        <div class="studio-card px-4 py-2.5 bg-[#fffdf9] flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold text-[#6e5f55] flex items-center gap-1.5">
+            <i data-lucide="armchair" class="w-4 h-4 text-[#c87a65]"></i>
+            <span>Distribución de Mesas (Confirmados):</span>
+          </div>
+          <div id="tablesSummaryContainer" class="flex flex-wrap items-center gap-1.5 flex-1"></div>
+        </div>
+
+        <!-- Filtros y Tabla Responsive de Invitados -->
+        <div class="studio-card p-3.5 sm:p-4 bg-white space-y-3.5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="app.setGuestFilter('all')" data-gfilter="all" class="guest-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#c87a65] text-white shadow-sm">Todos</button>
+              <button onclick="app.setGuestFilter('confirmed')" data-gfilter="confirmed" class="guest-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#f4ede4] text-[#6e5f55] hover:text-[#3b302b]">✅ Confirmados</button>
+              <button onclick="app.setGuestFilter('pending')" data-gfilter="pending" class="guest-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#f4ede4] text-[#6e5f55] hover:text-[#3b302b]">⏳ Pendientes</button>
+              <button onclick="app.setGuestFilter('dietary')" data-gfilter="dietary" class="guest-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#f4ede4] text-[#6e5f55] hover:text-[#3b302b]">🥗 Menú Especial</button>
+              <button onclick="app.setGuestFilter('declined')" data-gfilter="declined" class="guest-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#f4ede4] text-[#6e5f55] hover:text-[#3b302b]">❌ No Asisten</button>
+            </div>
+
+            <div class="relative w-full md:w-72">
+              <i data-lucide="search" class="w-4 h-4 text-[#9a8b7e] absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="guestSearchInput" oninput="app.renderGuestsDashboard()" placeholder="Buscar familia, integrante, menú o mesa..." class="w-full studio-input pl-9 pr-3 py-1.5 text-xs" />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto -mx-1 px-1">
+            <table class="w-full text-left border-collapse min-w-[760px]">
+              <thead>
+                <tr class="border-b border-[#e8dfd3] text-[11px] uppercase tracking-wider text-[#8c7b70] bg-[#fcf9f5]">
+                  <th class="py-2.5 px-2.5 rounded-tl-xl">Invitado / Familia</th>
+                  <th class="py-2.5 px-2.5">Estado</th>
+                  <th class="py-2.5 px-2.5">Lugares</th>
+                  <th class="py-2.5 px-2.5">Menú por Integrante</th>
+                  <th class="py-2.5 px-2.5">Canción DJ & Nota</th>
+                  <th class="py-2.5 px-2.5">Mesa</th>
+                  <th class="py-2.5 px-2.5 text-right rounded-tr-xl">Pase & Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="guestTableBody" class="divide-y divide-[#f0e8de] text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VISTA 3: COMPARTIR, GENERADOR QR REAL & BACKUP DEL SISTEMA
+         ====================================================================== -->
+    <section id="panelShare" class="studio-chrome hidden flex-1 min-w-0 bg-[#faf6f0] h-full min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-6">
+      <div class="max-w-5xl mx-auto space-y-5">
+
+        <!-- Publicación Permanente Multi-Evento en GitHub Pages -->
+        <div class="studio-card p-5 bg-white space-y-3.5 border-[#dfd2c3]">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 text-[#b56752] text-xs font-bold uppercase tracking-wider">
+                <i data-lucide="globe" class="w-4 h-4"></i> Publicar en GitHub Pages — 1 Link &amp; QR Permanente por cada Fiesta
+              </div>
+              <p class="text-[11px] text-[#6e5f55] mt-1">
+                Cada fiesta se guarda en su propia carpeta (<code class="text-[#b56752] font-semibold">docs/&lt;carpeta&gt;/</code>).
+                <strong>Misma carpeta = mismo QR</strong> al editar • <strong>Nueva carpeta = nuevo QR exclusivo</strong> para otra fiesta sin pisar las anteriores.
+              </p>
+            </div>
+            <span id="ghPublishStatusBadge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#fbf3e6] text-[#9c6d32] border border-[#ebd7b7] self-start sm:self-center shrink-0">Sin publicar aún</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-semibold text-[#6e5f55] mb-1">Usuario de GitHub</label>
+              <input type="text" id="ghUsernameInput" oninput="app.updateGithubPreviewUrl()" placeholder="shisasjef" class="w-full studio-input px-2.5 py-1.5 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-[#6e5f55] mb-1">Nombre del Repositorio</label>
+              <input type="text" id="ghRepoInput" oninput="app.updateGithubPreviewUrl()" placeholder="invitaciones" class="w-full studio-input px-2.5 py-1.5 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-[#6e5f55] mb-1">Carpeta única de esta Fiesta (Slug)</label>
+              <input type="text" id="ghEventSlugInput" oninput="app.onEventSlugInput(this.value)" placeholder="lara-jazmin" class="w-full studio-input px-2.5 py-1.5 text-xs font-mono font-bold text-[#b56752]" />
+            </div>
+          </div>
+
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 bg-[#faf6f0] border border-[#e8dfd3] rounded-2xl p-3">
+            <div class="min-w-0">
+              <div class="text-[10px] font-semibold text-[#7d6e65]">URL permanente asignada a esta fiesta:</div>
+              <div id="ghComputedUrlPreview" class="text-xs font-mono font-bold text-[#3b7559] truncate">https://shisasjef.github.io/invitaciones/lara-jazmin/</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" onclick="app.publishToGithubPages()" id="btnPublishGithub" class="px-3.5 py-2 rounded-xl studio-btn-primary text-xs font-bold flex items-center gap-1.5">
+                🚀 Publicar / Actualizar esta Fiesta en GitHub
+              </button>
+              <button type="button" onclick="app.openGithubDesktop()" class="px-3 py-2 rounded-xl studio-btn-soft text-xs font-semibold flex items-center gap-1.5">
+                🖥️ Abrir GitHub Desktop
+              </button>
+            </div>
+          </div>
+
+          <div id="ghPublishGuideBox" class="hidden rounded-2xl border border-[#ebd7b7] bg-[#fffcf7] p-3 text-[11px] text-[#5c4d44] space-y-1.5">
+            <div class="font-bold text-[#9c6d32]">📋 Pasos por única vez para activar tu GitHub Pages:</div>
+            <ol class="list-decimal pl-4 space-y-0.5">
+              <li>En <strong>GitHub Desktop</strong>: tocá <em>File → Add local repository</em> (carpeta del proyecto) y luego <strong>Publish repository</strong> (desmarcá <em>Keep this code private</em> para que Pages sea público).</li>
+              <li>En <strong>GitHub.com</strong> → tu repositorio → <em>Settings → Pages</em> → elegí Branch <strong>main</strong> y carpeta <strong>/docs</strong> → <strong>Save</strong>. Después de eso, las actualizaciones futuras se suben directo desde aquí.</li>
+            </ol>
+          </div>
+
+          <div id="ghPublishedEventsWrapper" class="space-y-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[#7d6e65]">Fiestas guardadas en este repositorio (cada una conserva su propio QR):</div>
+            <div id="ghPublishedEventsList" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Columna 1: Enlace y WhatsApp -->
+          <div class="studio-card p-5 space-y-4 bg-white">
+            <div class="flex items-center gap-2 text-[#b56752] text-xs font-bold uppercase tracking-wider">
+              <i data-lucide="share-2" class="w-4 h-4"></i> Enlace de la Invitación & WhatsApp
+            </div>
+            <p class="text-xs text-[#6e5f55] leading-relaxed">
+              Compartí este enlace general en grupos de WhatsApp o enviá <strong>Pases Personalizados con Cupo</strong> desde la pestaña <em>Invitados & Menús</em>.
+            </p>
+
+            <div class="flex gap-2">
+              <input type="text" id="shareGeneralUrlInput" oninput="app.onCustomShareUrlEdit(this.value)" class="flex-1 min-w-0 studio-input px-3 py-2 text-xs text-[#3b302b]" />
+              <button onclick="app.copyGeneralShareUrl()" class="px-3.5 py-2 rounded-xl studio-btn-primary text-xs font-semibold flex items-center gap-1.5 shrink-0">
+                <i data-lucide="copy" class="w-4 h-4"></i> Copiar Link
+              </button>
+            </div>
+            <p class="text-[11px] text-[#7d6e65] leading-snug">
+              Nota: el enlace público HTTPS automático (<code class="text-[#b56752] font-semibold">trycloudflare.com</code> / <code class="text-[#b56752] font-semibold">lhr.life</code>) se renueva si reiniciás el servidor o la PC. Compartí o descargá siempre el QR vigente mostrado aquí.
+            </p>
+
+            <div class="bg-[#fcf9f5] border border-[#e8dfd3] rounded-2xl p-3.5 space-y-3">
+              <div class="text-[11px] text-[#7d6e65] font-semibold">Vista previa del mensaje para WhatsApp:</div>
+              <div class="bg-[#e9f5ee] border border-[#c5e3d2] text-[#2a4736] rounded-2xl p-3 text-xs space-y-1 shadow-sm">
+                <div class="font-bold text-[#3b7559]" id="waPreviewTitle">✨ ¡Estás invitado/a!</div>
+                <p id="waPreviewText" class="text-[#365442] leading-relaxed break-words"></p>
+              </div>
+              <button onclick="app.sendGeneralWhatsapp()" class="w-full py-2.5 rounded-xl bg-[#4d8b6e] hover:bg-[#3f785d] text-white text-xs font-semibold flex items-center justify-center gap-2 transition shadow-sm">
+                <i data-lucide="send" class="w-4 h-4"></i> Compartir Ahora por WhatsApp
+              </button>
+            </div>
+          </div>
+
+          <!-- Columna 2: Generador de Código QR Real Escaneable -->
+          <div class="studio-card p-5 flex flex-col justify-between space-y-3.5 bg-white">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 text-[#9c6d32] text-xs font-bold uppercase tracking-wider">
+                  <i data-lucide="qr-code" class="w-4 h-4"></i> Generador de QR Real Escaneable
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span id="qrServerStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#e9f5ee] text-[#3b7559] border border-[#c5e3d2]">● Servidor QR Activo</span>
+                  <button type="button" onclick="app.reconnectPublicTunnel()" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#faf6f0] hover:bg-[#f4ede4] text-[#7d6e65] border border-[#e5d9ca] transition" title="Reconectar túnel público HTTPS si el enlace anterior expiró">
+                    🔄 Renovar
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <div>
+                  <label class="block text-[10px] font-semibold text-[#6e5f55] mb-1">¿Qué debe abrir el QR al escanearlo?</label>
+                  <select id="qrTargetModeSelect" onchange="app.setQrTargetMode(this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs font-semibold cursor-pointer">
+                    <option value="invitation">💌 Invitación Interactiva (GitHub Pages Fijo o 4G/Wi-Fi)</option>
+                    <option value="invitation-tunnel">⚡ Vista Previa en Vivo desde tu PC (Túnel Temporal)</option>
+                    <option value="invitation-lan">🏠 Invitación en Red Local (Wi-Fi)</option>
+                    <option value="whatsapp">📲 Confirmar por WhatsApp Directo</option>
+                    <option value="maps">📍 Cómo Llegar al Salón (Google Maps)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-[#6e5f55] mb-1">URL real codificada en el QR (editable):</label>
+                  <input type="text" id="qrEncodedUrlInput" oninput="app.renderCustomQrFromInput(this.value)" class="w-full studio-input px-2.5 py-1.5 text-xs font-mono" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Tarjeta Imprimible con QR Real -->
+            <div id="printableQrCard" class="bg-[#faf6f0] text-[#3b302b] rounded-3xl p-4 flex flex-col items-center text-center max-w-[270px] mx-auto w-full border border-[#e5d9ca] shadow-md">
+              <div class="text-[10px] font-bold uppercase tracking-widest text-[#b56752]" id="qrCardBadge"></div>
+              <div class="text-2xl font-bold text-[#3b302b] mt-0.5" style="font-family: 'Cormorant Garamond', serif;" id="qrCardTitle"></div>
+              <div id="shareQrCanvas" class="qr-render-box my-2.5 p-2.5 bg-white rounded-2xl border border-[#e8dfd3] shadow-sm w-[204px] h-[204px] mx-auto flex items-center justify-center"></div>
+              <div id="qrCardCaption" class="text-[11px] text-[#6e5f55] font-medium leading-snug">Escaneá con la cámara de tu celular para abrir la invitación</div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button onclick="app.downloadQrImage()" class="px-4 py-2 rounded-xl bg-[#fbf3e6] hover:bg-[#f4e3c6] text-[#8c5e24] border border-[#e6cda5] font-bold text-xs flex items-center gap-1.5 transition shadow-sm">
+                <i data-lucide="download" class="w-4 h-4"></i> Descargar QR (.PNG)
+              </button>
+              <button onclick="app.openQrTargetUrl()" class="px-3.5 py-2 rounded-xl studio-btn-soft font-semibold text-xs flex items-center gap-1.5">
+                <i data-lucide="external-link" class="w-3.5 h-3.5 text-[#c87a65]"></i> Probar Link del QR
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-card p-4 sm:p-5 bg-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-bold text-[#3b302b] flex items-center gap-2">
+              <i data-lucide="database" class="w-4 h-4 text-[#c87a65]"></i> Respaldo Completo del Evento (.JSON)
+            </h3>
+            <p class="text-xs text-[#7d6e65] mt-0.5">
+              Guardá una copia completa del diseño, fotos optimizadas y lista de invitados en un archivo para continuar editando en otra compu o celular.
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <button onclick="app.exportProjectJson()" class="px-3.5 py-2 rounded-xl studio-btn-soft text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="download-cloud" class="w-4 h-4 text-[#c87a65]"></i> Guardar Respaldo
+            </button>
+            <label class="px-3.5 py-2 rounded-xl bg-[#e9f5ee] hover:bg-[#daf0e3] border border-[#c5e3d2] text-[#3b7559] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition">
+              <i data-lucide="folder-up" class="w-4 h-4"></i> Restaurar .JSON
+              <input type="file" accept=".json" class="hidden" onchange="app.importProjectJson(event)" />
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       NAVEGACIÓN INFERIOR MÓVIL CÁLIDA
+       ======================================================================== -->
+  <nav id="mobileBottomNav" class="studio-chrome lg:hidden fixed bottom-0 inset-x-0 z-40 h-14 bg-[#fffdf9]/95 backdrop-blur-md border-t border-[#e8dfd3] grid grid-cols-4 px-2 shadow-[0_-4px_20px_rgba(120,90,65,0.06)]">
+    <button onclick="app.switchMobileView('editor')" id="mobNav-editor" class="flex flex-col items-center justify-center gap-0.5 text-[#c87a65] font-semibold">
+      <i data-lucide="sparkles" class="w-4 h-4"></i>
+      <span class="text-[10px]">Editar</span>
+    </button>
+    <button onclick="app.switchMobileView('preview')" id="mobNav-preview" class="flex flex-col items-center justify-center gap-0.5 text-[#8c7b70]">
+      <i data-lucide="smartphone" class="w-4 h-4"></i>
+      <span class="text-[10px]">Tarjeta</span>
+    </button>
+    <button onclick="app.switchMobileView('guests')" id="mobNav-guests" class="flex flex-col items-center justify-center gap-0.5 text-[#8c7b70] relative">
+      <i data-lucide="users" class="w-4 h-4"></i>
+      <span class="text-[10px]">Invitados</span>
+      <span id="mobGuestBadge" class="absolute top-1 right-5 px-1.5 rounded-full text-[9px] bg-[#4d8b6e] text-white font-bold">0</span>
+    </button>
+    <button onclick="app.switchMobileView('share')" id="mobNav-share" class="flex flex-col items-center justify-center gap-0.5 text-[#8c7b70]">
+      <i data-lucide="qr-code" class="w-4 h-4"></i>
+      <span class="text-[10px]">Compartir</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================================
+       MODAL 1: FORMULARIO RSVP UNIFICADO 360° (ESTILO DELICADO, CÁLIDO & AMIGABLE)
+       ======================================================================== -->
+  <div id="rsvpModal" class="hidden fixed inset-0 z-50 bg-[#3b302b]/45 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#fffdf9] border border-[#e5d9ca] rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl text-[#3b302b] overflow-hidden">
+      <!-- Encabezado Fijo del Modal -->
+      <div class="flex items-center justify-between border-b border-[#efe6dc] bg-[#faf6f0] px-5 py-3.5 shrink-0">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-[#b56752]">Confirmación de Asistencia & Menús</span>
+          <h3 class="text-xl font-bold text-[#3b302b]" style="font-family: 'Cormorant Garamond', serif;" id="rsvpModalTitle">¡Qué alegría celebrar juntos!</h3>
+        </div>
+        <button onclick="app.closeRsvpModal()" class="p-1.5 rounded-full bg-white hover:bg-[#f4ede4] text-[#7d6e65] hover:text-[#3b302b] border border-[#e8dfd3] transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Cuerpo Scrollable del Formulario -->
+      <form id="rsvpForm" onsubmit="app.submitRsvpForm(event)" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs min-h-0">
+        <input type="hidden" id="rsvpGuestId" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-[#5c4d44] font-semibold mb-1">Nombre del Grupo Familiar o Invitado *</label>
+            <input type="text" id="rsvpName" required placeholder="Ej: Familia Rodríguez / Martín Pérez" class="w-full studio-input px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[#5c4d44] font-semibold mb-1">📱 Tu WhatsApp</label>
+            <input type="tel" id="rsvpPhone" placeholder="11 2345 6789" class="w-full studio-input px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <!-- ¿Asistirás? -->
+        <div>
+          <label class="block text-[#5c4d44] font-semibold mb-1.5">¿Podrán acompañarnos en este día? *</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="rsvpStatus" value="confirmed" checked onchange="app.toggleRsvpAttendanceFields()" class="peer sr-only" />
+              <div class="p-2.5 rounded-2xl border border-[#e5d9ca] bg-[#fcf9f5] text-[#6e5f55] peer-checked:border-[#4d8b6e] peer-checked:bg-[#e9f5ee] peer-checked:text-[#2f634b] text-center font-semibold transition shadow-sm">
+                🎉 ¡Sí, confirmamos asistencia!
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="rsvpStatus" value="declined" onchange="app.toggleRsvpAttendanceFields()" class="peer sr-only" />
+              <div class="p-2.5 rounded-2xl border border-[#e5d9ca] bg-[#fcf9f5] text-[#6e5f55] peer-checked:border-[#c95b6b] peer-checked:bg-[#fceeef] peer-checked:text-[#9e3b49] text-center font-semibold transition shadow-sm">
+                💌 No podremos asistir
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Campos solo si asiste -->
+        <div id="rsvpAttendingFields" class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[#5c4d44] font-semibold mb-1">
+                Cantidad de Adultos <span id="rsvpMaxLabel" class="text-[10px] text-[#b56752] font-bold"></span>
+              </label>
+              <select id="rsvpAdults" onchange="app.onRsvpCountChange('adults')" class="w-full studio-input px-3 py-2 font-medium cursor-pointer">
+                <option value="1">1 Adulto</option>
+                <option value="2">2 Adultos</option>
+                <option value="3">3 Adultos</option>
+                <option value="4">4 Adultos</option>
+                <option value="5">5 Adultos</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[#5c4d44] font-semibold mb-1">Niños / Menores</label>
+              <select id="rsvpKids" onchange="app.onRsvpCountChange('kids')" class="w-full studio-input px-3 py-2 font-medium cursor-pointer">
+                <option value="0">Sin niños</option>
+                <option value="1">1 Niño</option>
+                <option value="2">2 Niños</option>
+                <option value="3">3 Niños</option>
+                <option value="4">4 Niños</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- DESGLOSE INDIVIDUAL DE MENÚ / RESTRICCIÓN POR CADA INTEGRANTE -->
+          <div class="bg-[#faf6f0] border border-[#e5d9ca] rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-[#b56752] flex items-center gap-1.5">
+                <span>🍽️ Menú / Preferencia Alimentaria por Persona</span>
+              </div>
+              <span id="rsvpTotalBadgesCount" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#f9ece8] text-[#b56752] border border-[#e8cfc7]">1 asistente</span>
+            </div>
+            <p class="text-[11px] text-[#7d6e65] leading-relaxed">
+              Indicá el nombre de cada integrante y su menú si alguno necesita opción celíaca, vegetariana, vegana o infantil:
+            </p>
+            <div id="rsvpAttendeesDietList" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div>
+            <label class="block text-[#5c4d44] font-semibold mb-1">🎵 ¿Qué canción no puede faltar para bailar? (Sugerencia para el DJ)</label>
+            <input type="text" id="rsvpSong" placeholder="Ej: La Morocha - Luck Ra / Tu tema favorito" class="w-full studio-input px-3 py-2" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[#5c4d44] font-semibold mb-1">💌 Dedicatoria para los anfitriones o nota sobre alergias</label>
+          <textarea id="rsvpMessage" rows="2" placeholder="¡Qué felicidad compartir este momento tan especial con ustedes!" class="w-full studio-input px-3 py-2 resize-none"></textarea>
+        </div>
+
+        <div class="pt-1">
+          <button type="submit" class="w-full py-3 rounded-2xl studio-btn-primary font-bold text-sm shadow-md transition">
+            ✨ Confirmar Asistencia y Ver mi Pase QR
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: CREAR PASE FAMILIAR / INVITADO CON CUPO
+       ======================================================================== -->
+  <div id="newGuestModal" class="hidden fixed inset-0 z-50 bg-[#3b302b]/45 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#fffdf9] border border-[#e5d9ca] rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#efe6dc] pb-3">
+        <h3 class="text-lg font-bold text-[#3b302b] flex items-center gap-2" style="font-family: 'Cormorant Garamond', serif;">
+          <i data-lucide="ticket" class="w-4 h-4 text-[#c87a65]"></i> Crear Pase Personalizado con Cupo
+        </h3>
+        <button onclick="document.getElementById('newGuestModal').classList.add('hidden')" class="text-[#8c7b70] hover:text-[#3b302b]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="app.saveNewGuestPass(event)" class="space-y-3.5 text-xs">
+        <div>
+          <label class="block text-[#5c4d44] font-semibold mb-1">Nombre del Invitado o Familia *</label>
+          <input type="text" id="newGuestName" required placeholder="Ej: Familia Rodríguez / Tíos Carlos y Marta" class="w-full studio-input px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[#5c4d44] font-semibold mb-1">Cupo Máximo de Lugares *</label>
+            <input type="number" id="newGuestMax" min="1" max="15" value="2" required class="w-full studio-input px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-[#5c4d44] font-semibold mb-1">Mesa Asignada</label>
+            <input type="text" id="newGuestTable" placeholder="Ej: Mesa 4 / Principal" class="w-full studio-input px-3 py-2" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[#5c4d44] font-semibold mb-1">WhatsApp del Invitado (Opcional, para envío directo)</label>
+          <input type="tel" id="newGuestPhone" placeholder="Ej: 5491123456789" class="w-full studio-input px-3 py-2" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl studio-btn-primary font-bold">
+          Guardar Pase en la Lista
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: IMPORTACIÓN MASIVA DE INVITADOS
+       ======================================================================== -->
+  <div id="bulkImportModal" class="hidden fixed inset-0 z-50 bg-[#3b302b]/45 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#fffdf9] border border-[#e5d9ca] rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#efe6dc] pb-3">
+        <h3 class="text-lg font-bold text-[#3b302b] flex items-center gap-2" style="font-family: 'Cormorant Garamond', serif;">
+          <i data-lucide="file-up" class="w-4 h-4 text-[#c87a65]"></i> Importación Rápida de Invitados
+        </h3>
+        <button onclick="document.getElementById('bulkImportModal').classList.add('hidden')" class="text-[#8c7b70] hover:text-[#3b302b]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <p class="text-[#6e5f55] leading-relaxed">
+          Pegá tu lista desde Excel o WhatsApp (una familia o invitado por renglón). Opcionalmente separá con coma el cupo máximo y la mesa: <code class="text-[#b56752] bg-[#f9ece8] px-1.5 py-0.5 rounded font-semibold">Nombre, Cupo, Mesa</code>
+        </p>
+        <textarea id="bulkImportTextarea" rows="6" placeholder="Familia García, 4, Mesa 1&#10;Lucía y Franco, 2, Mesa 3&#10;Tía Norma, 1, Mesa 2" class="w-full studio-input p-3 font-mono text-xs"></textarea>
+        <div class="flex items-center justify-between gap-2">
+          <label class="px-3.5 py-2 rounded-xl studio-btn-soft cursor-pointer flex items-center gap-1.5 font-semibold">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-[#c87a65]"></i> Subir archivo .CSV / .TXT
+            <input type="file" accept=".csv,.txt" class="hidden" onchange="app.handleBulkFileSelect(event)" />
+          </label>
+          <button onclick="app.processBulkImport()" class="px-4 py-2 rounded-xl studio-btn-primary font-bold">
+            Importar Invitados
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 4: PASE QR DIGITAL DE ACCESO & ENVÍO WHATSAPP AL ANFITRIÓN
+       ======================================================================== -->
+  <div id="qrPassModal" class="hidden fixed inset-0 z-50 bg-[#3b302b]/55 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#fffdf9] border border-[#e5d9ca] text-[#3b302b] rounded-3xl max-w-xs w-full p-5 text-center space-y-3 shadow-2xl relative">
+      <button onclick="document.getElementById('qrPassModal').classList.add('hidden')" class="absolute top-3 right-3 p-1.5 rounded-full bg-[#f4ede4] hover:bg-[#e8dfd3] text-[#6e5f55]">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <div class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#e9f5ee] text-[#3b7559] border border-[#c5e3d2]">
+        ✓ Pase Personal Confirmado
+      </div>
+      <h3 class="text-2xl font-bold text-[#3b302b]" style="font-family: 'Cormorant Garamond', serif;" id="passEventTitle">Valentina</h3>
+      <div class="bg-[#faf6f0] border border-[#e8dfd3] rounded-2xl p-3 space-y-1">
+        <div class="text-sm font-bold text-[#3b302b]" id="passGuestName">Familia García</div>
+        <div class="text-xs text-[#6e5f55] font-medium" id="passGuestDetails">4 Lugares • Mesa 1</div>
+        <div class="text-[11px] text-[#b56752] font-semibold leading-snug" id="passGuestDiet">Menú Estándar</div>
+      </div>
+      <div id="passQrBox" class="qr-render-box flex justify-center py-2.5 bg-white rounded-2xl border border-[#efe6dc] max-w-[180px] mx-auto"></div>
+      <p class="text-[11px] text-[#7d6e65]">Escaneable con cualquier cámara de celular para verificar el pase o abrir la invitación:</p>
+
+      <div class="space-y-2 pt-1">
+        <button id="btnSendRsvpToHostWa" onclick="app.sendRsvpConfirmationToHost()" class="w-full py-2.5 rounded-xl bg-[#4d8b6e] hover:bg-[#3f785d] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar Confirmación por WhatsApp
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="app.downloadPassQrImage()" class="py-2 px-2.5 rounded-xl bg-[#fbf3e6] hover:bg-[#f4e3c6] text-[#8c5e24] border border-[#e6cda5] text-[11px] font-bold flex items-center justify-center gap-1">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Bajar QR
+          </button>
+          <button onclick="app.openCalendarModal()" class="py-2 px-2.5 rounded-xl studio-btn-soft text-[11px] font-semibold flex items-center justify-center gap-1">
+            <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-[#c87a65]"></i> Agendar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 5: SELECTOR DE CALENDARIO (GOOGLE CALENDAR, OUTLOOK WEB & .ICS)
+       ======================================================================== -->
+  <div id="calendarModal" onclick="if(event.target === this) app.closeCalendarModal()" class="hidden fixed inset-0 z-[60] bg-[#3b302b]/55 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#fffdf9] border border-[#e5d9ca] text-[#3b302b] rounded-3xl max-w-sm w-full p-5 text-center space-y-3.5 shadow-2xl relative">
+      <button onclick="app.closeCalendarModal()" class="absolute top-3.5 right-3.5 p-1.5 rounded-full bg-[#f4ede4] hover:bg-[#e8dfd3] text-[#6e5f55] transition" title="Cerrar">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#f9ece8] text-[#b56752] border border-[#e8cfc7]">
+        📅 Reserva este Momento
+      </div>
+
+      <h3 class="text-2xl font-bold text-[#3b302b]" style="font-family: 'Cormorant Garamond', serif;">Agendar en mi Calendario</h3>
+
+      <div class="bg-[#faf6f0] border border-[#e8dfd3] rounded-2xl p-3 space-y-1 text-left">
+        <div class="text-xs font-bold text-[#3b302b] truncate" id="calModalEventTitle">Valentina</div>
+        <div class="text-[11px] text-[#b56752] font-semibold" id="calModalEventDate">Sábado 21 de Noviembre • 21:00 hs</div>
+        <div class="text-[11px] text-[#6e5f55] truncate" id="calModalEventLocation">📍 Salón Janos San Isidro</div>
+      </div>
+
+      <p class="text-[11px] text-[#7d6e65] leading-relaxed">
+        Elegí tu calendario preferido para guardar el recordatorio automático con horario y ubicación:
+      </p>
+
+      <div class="space-y-2 pt-0.5">
+        <!-- Opción 1: Google Calendar -->
+        <button onclick="app.openGoogleCalendar()" class="w-full py-2.5 px-3.5 rounded-2xl bg-white hover:bg-[#f4f8ff] text-[#3b302b] border-2 border-[#4285F4]/40 hover:border-[#4285F4] text-xs font-bold flex items-center justify-between gap-2.5 transition shadow-sm group">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-xl bg-[#eef4ff] flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="4" width="18" height="17" rx="3" fill="#4285F4"/>
+                <path d="M3 9H21V18C21 19.6569 19.6569 21 18 21H6C4.34315 21 3 19.6569 3 18V9Z" fill="#ffffff"/>
+                <rect x="7" y="2" width="2" height="4" rx="1" fill="#1967D2"/>
+                <rect x="15" y="2" width="2" height="4" rx="1" fill="#1967D2"/>
+                <text x="12" y="17.5" text-anchor="middle" fill="#4285F4" font-size="8.5" font-weight="bold" font-family="sans-serif">31</text>
+              </svg>
+            </span>
+            <span class="text-left truncate">
+              <span class="block text-xs font-bold text-[#2b221e]">Google Calendar</span>
+              <span class="block text-[10px] font-normal text-[#6e5f55]">Android, Gmail y navegador web</span>
+            </span>
+          </span>
+          <span class="text-[#4285F4] text-xs font-bold group-hover:translate-x-0.5 transition">Abrir →</span>
+        </button>
+
+        <!-- Opción 2: Outlook Web / Office 365 -->
+        <button onclick="app.openOutlookWebCalendar()" class="w-full py-2.5 px-3.5 rounded-2xl bg-white hover:bg-[#f3f8fc] text-[#3b302b] border border-[#dfd2c3] hover:border-[#0078D4] text-xs font-semibold flex items-center justify-between gap-2.5 transition shadow-sm group">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-xl bg-[#eaf3fb] text-[#0078D4] flex items-center justify-center shrink-0 font-bold text-xs">
+              📅
+            </span>
+            <span class="text-left truncate">
+              <span class="block text-xs font-bold text-[#2b221e]">Outlook.com / Hotmail (Web)</span>
+              <span class="block text-[10px] font-normal text-[#6e5f55]">Agendar directo en Outlook online</span>
+            </span>
+          </span>
+          <span class="text-[#0078D4] text-xs font-bold group-hover:translate-x-0.5 transition">Abrir →</span>
+        </button>
+
+        <!-- Opción 3: Archivo .ICS (Outlook Escritorio / Apple iCal) -->
+        <button onclick="app.downloadCalendarIcs()" class="w-full py-2.5 px-3.5 rounded-2xl bg-[#fcf9f5] hover:bg-[#f4ede4] text-[#3b302b] border border-[#e5d9ca] text-xs font-semibold flex items-center justify-between gap-2.5 transition shadow-sm group">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-xl bg-[#f9ece8] text-[#b56752] flex items-center justify-center shrink-0 font-bold text-xs">
+              📲
+            </span>
+            <span class="text-left truncate">
+              <span class="block text-xs font-bold text-[#3b302b]">Outlook App / Apple Calendar (.ICS)</span>
+              <span class="block text-[10px] font-normal text-[#7d6e65]">Para Outlook de escritorio, iPhone o Mac</span>
+            </span>
+          </span>
+          <span class="text-[#b56752] text-xs font-bold group-hover:translate-x-0.5 transition">Bajar .ICS</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX DE GALERÍA DE FOTOS -->
+  <div id="galleryLightbox" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 z-50 bg-[#2a211d]/90 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out">
+    <img id="lightboxImg" src="" alt="Foto ampliada" class="max-h-[88vh] max-w-[92vw] rounded-3xl shadow-2xl object-contain border-4 border-[#fffdf9]" />
+  </div>
+
+  <!-- TOAST DE NOTIFICACIONES -->
+  <div id="toastContainer" class="fixed bottom-16 lg:bottom-6 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Lógica Principal de la Aplicación -->
+  <script defer src="app.js"></script>
+</body>
+</html>

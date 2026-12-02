@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>InvitaStudio Pro — Atelier de Invitaciones Virtuales, Catering & Gestión RSVP</title>
+
+  <!-- Tipografías Base + Catálogo Asíncrono sin bloqueo de renderizado -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script async src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons (Direct CDN sin redirecciones + defer) -->
+  <script async src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js" onload="if(window.lucide)lucide.createIcons()"></script>
+  <!-- Canvas Confetti -->
+  <script async src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <!-- QRious (Motor QR ISO-18004 Real en Canvas de Alta Definición) -->
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+  <!-- QRCode Fallback -->
+  <!-- Custom Styles -->
+  <style>/* ==========================================================================
+   InvitaStudio Pro — Atelier Cálido, Delicado & Amigable
+   Sistema de Diseño Boutique, 20 Tipografías & Sello de Lacre 3D
+   100% Responsive (PC, Notebooks, Tablets y Celulares)
+   ========================================================================== */
+
+:root {
+  /* Paleta del Estudio: Delicada, Cálida, Luminosa y Amigable */
+  --studio-bg: #faf6f0;
+  --studio-canvas: #f2eae0;
+  --studio-surface: #ffffff;
+  --studio-surface-2: #fcf9f5;
+  --studio-surface-3: #f4ede4;
+  --studio-border: #e8dfd3;
+  --studio-border-strong: #d5c5b3;
+  --studio-text: #3b302b;
+  --studio-muted: #7d6e65;
+  --studio-subtle: #a8998e;
+
+  /* Acentos Cálidos: Rosa Terracota, Champagne Dorado y Salvia Suave */
+  --studio-accent: #c87a65;
+  --studio-accent-hover: #b56752;
+  --studio-accent-soft: #f9ece8;
+  --studio-gold: #b8864b;
+  --studio-gold-soft: #fbf3e6;
+  --studio-sage: #4d8b6e;
+  --studio-sage-soft: #e9f5ee;
+  --studio-rose: #c95b6b;
+  --studio-rose-soft: #fceeef;
+
+  /* Variables dinámicas de la invitación */
+  --inv-bg: #faf7f2;
+  --inv-surface: #ffffff;
+  --inv-text: #362c28;
+  --inv-muted: #75675e;
+  --inv-primary: #a87c56;
+  --inv-on-primary: #ffffff;
+  --inv-primary-light: rgba(168, 124, 86, 0.12);
+  --inv-accent: #c9a368;
+  --inv-border: rgba(168, 124, 86, 0.22);
+
+  /* Variables dinámicas del Sello de Lacre (Cera Derretida adaptada al tema) */
+  --wax-highlight: #ebd094;
+  --wax-base: #ba8a46;
+  --wax-mid: #946628;
+  --wax-dark: #664314;
+  --wax-deep: #452b09;
+  --wax-engraved: #3d2405;
+
+  /* Tipografías dinámicas */
+  --inv-font-title: 'Great Vibes', cursive;
+  --inv-font-heading: 'Cormorant Garamond', Georgia, serif;
+  --inv-font-body: 'Plus Jakarta Sans', -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--studio-bg);
+  color: var(--studio-text);
+  overflow: hidden;
+}
+
+body.guest-standalone-mode {
+  overflow: auto;
+  background-color: var(--inv-bg);
+}
+
+/* Scrollbars suaves y cálidos */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(168, 146, 128, 0.32);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 146, 128, 0.55);
+}
+
+/* Utilidades de Estudio Delicado */
+.studio-card {
+  background: var(--studio-surface);
+  border: 1px solid var(--studio-border);
+  border-radius: 20px;
+  box-shadow: 0 6px 24px -8px rgba(110, 82, 60, 0.06);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.studio-card:hover {
+  box-shadow: 0 10px 28px -8px rgba(110, 82, 60, 0.1);
+}
+
+.studio-input {
+  background-color: var(--studio-surface-2);
+  border: 1px solid var(--studio-border);
+  color: var(--studio-text);
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+.studio-input::placeholder {
+  color: var(--studio-subtle);
+}
+
+.studio-input:focus {
+  background-color: #ffffff;
+  border-color: var(--studio-accent);
+  box-shadow: 0 0 0 3px rgba(200, 122, 101, 0.14);
+  outline: none;
+}
+
+.studio-btn-primary {
+  background: linear-gradient(135deg, #d18670 0%, #bf6d57 100%);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 6px 18px -4px rgba(191, 109, 87, 0.38);
+  transition: all 0.2s ease;
+}
+
+.studio-btn-primary:hover {
+  background: linear-gradient(135deg, #c87b65 0%, #b05f49 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px -4px rgba(191, 109, 87, 0.48);
+}
+
+.studio-btn-soft {
+  background-color: var(--studio-surface-3);
+  color: var(--studio-text);
+  border: 1px solid var(--studio-border);
+  transition: all 0.2s ease;
+}
+
+.studio-btn-soft:hover {
+  background-color: #ece1d4;
+  border-color: var(--studio-border-strong);
+}
+
+/* ==========================================================================
+   TEMAS DE INVITACIÓN Y PALETAS DE CERA DERRETIDA (CÁLIDAS Y DELICADAS)
+   ========================================================================== */
+
+/* 1. Editorial Marfil & Oro Viejo */
+.inv-theme-editorial {
+  --inv-bg: #faf6ef;
+  --inv-surface: #ffffff;
+  --inv-text: #362c28;
+  --inv-muted: #786b62;
+  --inv-primary: #a67b4e;
+  --inv-primary-light: rgba(166, 123, 78, 0.11);
+  --inv-accent: #cca768;
+  --inv-border: rgba(166, 123, 78, 0.22);
+
+  /* Lacre Bronce / Oro Antiguo */
+  --wax-highlight: #ebd096;
+  --wax-base: #b88443;
+  --wax-mid: #8f6026;
+  --wax-dark: #633f12;
+  --wax-deep: #402607;
+  --wax-engraved: #382004;
+}
+
+/* 2. Rosa Empolvado & Blush Romántico */
+.inv-theme-romantic {
+  --inv-bg: #fff8f8;
+  --inv-surface: #ffffff;
+  --inv-text: #3f282e;
+  --inv-muted: #825f69;
+  --inv-primary: #be5b72;
+  --inv-primary-light: rgba(190, 91, 114, 0.11);
+  --inv-accent: #dfa0b0;
+  --inv-border: rgba(190, 91, 114, 0.2);
+
+  /* Lacre Rosa Borgoña / Peonía */
+  --wax-highlight: #f095a8;
+  --wax-base: #c24660;
+  --wax-mid: #992b42;
+  --wax-dark: #6b1729;
+  --wax-deep: #470a17;
+  --wax-engraved: #3d0612;
+}
+
+/* 3. Boho Salvia & Lino Natural */
+.inv-theme-boho {
+  --inv-bg: #f5f7f2;
+  --inv-surface: #ffffff;
+  --inv-text: #28332a;
+  --inv-muted: #5d6e60;
+  --inv-primary: #577a60;
+  --inv-primary-light: rgba(87, 122, 96, 0.12);
+  --inv-accent: #88a890;
+  --inv-border: rgba(87, 122, 96, 0.22);
+
+  /* Lacre Verde Eucalipto / Salvia */
+  --wax-highlight: #9dc0a4;
+  --wax-base: #608568;
+  --wax-mid: #46664d;
+  --wax-dark: #2e4733;
+  --wax-deep: #1b2e1f;
+  --wax-engraved: #16261a;
+}
+
+/* 4. Lavanda & Malva Soirée (Delicado y Soñador) */
+.inv-theme-neon {
+  --inv-bg: #fcf8ff;
+  --inv-surface: #ffffff;
+  --inv-text: #362840;
+  --inv-muted: #766285;
+  --inv-primary: #8f5da3;
+  --inv-primary-light: rgba(143, 93, 163, 0.11);
+  --inv-accent: #c490d1;
+  --inv-border: rgba(143, 93, 163, 0.22);
+
+  /* Lacre Amatista Suave / Malva Real */
+  --wax-highlight: #d8a4eb;
+  --wax-base: #9b59b6;
+  --wax-mid: #783c91;
+  --wax-dark: #542269;
+  --wax-deep: #371147;
+  --wax-engraved: #2e0c3d;
+}
+
+/* 5. Gala Champagne & Perla Imperial */
+.inv-theme-royal {
+  --inv-bg: #fbf8f3;
+  --inv-surface: #ffffff;
+  --inv-text: #282c37;
+  --inv-muted: #646a7a;
+  --inv-primary: #b3873b;
+  --inv-primary-light: rgba(179, 135, 59, 0.12);
+  --inv-accent: #d9b166;
+  --inv-border: rgba(179, 135, 59, 0.25);
+
+  /* Lacre Coral Rubí Tradicional */
+  --wax-highlight: #f27979;
+  --wax-base: #c23838;
+  --wax-mid: #962121;
+  --wax-dark: #691010;
+  --wax-deep: #450606;
+  --wax-engraved: #3b0303;
+}
+
+/* 6. Durazno & Sol Pastel (Infantil / Festivo Cálido) */
+.inv-theme-kids {
+  --inv-bg: #fffdf7;
+  --inv-surface: #ffffff;
+  --inv-text: #362c28;
+  --inv-muted: #786860;
+  --inv-primary: #df7356;
+  --inv-primary-light: rgba(223, 115, 86, 0.13);
+  --inv-accent: #52a8a0;
+  --inv-border: rgba(223, 115, 86, 0.24);
+
+  /* Lacre Terracota / Damasco Cálido */
+  --wax-highlight: #fca67e;
+  --wax-base: #de6535;
+  --wax-mid: #b3481e;
+  --wax-dark: #802e0e;
+  --wax-deep: #541b05;
+  --wax-engraved: #471502;
+}
+
+/* 7. Total Black — Negro Diamante & Carbono */
+.inv-theme-carbon {
+  --inv-bg: #09090b;
+  --inv-surface: #131317;
+  --inv-text: #f4f4f6;
+  --inv-muted: #a1a1aa;
+  --inv-primary: #e4e4e7;
+  --inv-on-primary: #09090b;
+  --inv-primary-light: rgba(228, 228, 231, 0.1);
+  --inv-accent: #d4d4d8;
+  --inv-border: rgba(255, 255, 255, 0.14);
+
+  /* Lacre Obsidiana / Diamante Negro con Grabado Platino */
+  --wax-highlight: #575861;
+  --wax-base: #26272c;
+  --wax-mid: #17181c;
+  --wax-dark: #0c0c0f;
+  --wax-deep: #040406;
+  --wax-engraved: #e5e5ea;
+}
+
+.phone-frame.inv-theme-carbon {
+  border-color: #1f1f24;
+  box-shadow:
+    0 0 0 1.5px #383842,
+    0 22px 48px -12px rgba(0, 0, 0, 0.55),
+    0 4px 14px -4px rgba(0, 0, 0, 0.35);
+}
+
+.phone-frame.inv-theme-carbon .phone-notch {
+  background: #18181c;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.inv-theme-carbon .envelope-overlay::before {
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.07) 0%, transparent 65%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, transparent 48%, rgba(255, 255, 255, 0.03) 50%, transparent 52%),
+    linear-gradient(225deg, rgba(255, 255, 255, 0.04) 0%, transparent 48%, rgba(255, 255, 255, 0.03) 50%, transparent 52%);
+}
+
+.inv-theme-carbon .wax-seal-wrapper {
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 16px rgba(255, 255, 255, 0.07));
+}
+
+.inv-theme-carbon .inv-card {
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+}
+
+.inv-theme-carbon .inv-btn-primary {
+  box-shadow: 0 6px 22px -5px rgba(255, 255, 255, 0.22);
+}
+
+.inv-theme-carbon .inv-btn-outline {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--inv-primary);
+  border-color: rgba(228, 228, 231, 0.45);
+}
+
+.inv-theme-carbon .inv-btn-outline:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--inv-primary);
+}
+
+.inv-theme-carbon .guest-gallery-card {
+  background-color: #1c1c22;
+}
+
+/* ==========================================================================
+   CONTENEDOR DE LA INVITACIÓN & MARCO DE DISPOSITIVO PERLADO ADAPTATIVO
+   ========================================================================== */
+
+.invitation-viewport {
+  background-color: var(--inv-bg);
+  color: var(--inv-text);
+  font-family: var(--inv-font-body);
+  position: relative;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+.invitation-title-font {
+  font-family: var(--inv-font-title);
+}
+
+.invitation-heading {
+  font-family: var(--inv-font-heading);
+}
+
+/* Marco de celular estilo Perla / Champagne 100% adaptable sin recortes */
+.phone-frame {
+  width: 368px;
+  max-width: 100%;
+  height: 100%;
+  max-height: min(740px, calc(100vh - 132px));
+  border-radius: 42px;
+  border: 9px solid #efe7dc;
+  box-shadow:
+    0 0 0 1.5px #d8c8b6,
+    0 20px 44px -12px rgba(102, 76, 54, 0.2),
+    0 4px 14px -4px rgba(102, 76, 54, 0.08);
+  overflow: hidden;
+  position: relative;
+  background-color: var(--inv-bg);
+  color: var(--inv-text);
+  transition: width 0.3s ease, height 0.3s ease, border-radius 0.3s ease;
+}
+
+.phone-frame.desktop-frame {
+  width: 100%;
+  max-width: 900px;
+  height: 100%;
+  max-height: min(800px, calc(100vh - 132px));
+  border-radius: 24px;
+  border-width: 7px;
+}
+
+.phone-notch {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 19px;
+  background: #e5dbd0;
+  border: 1px solid rgba(180, 155, 130, 0.35);
+  border-radius: 999px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 10px;
+  pointer-events: none;
+}
+
+.phone-notch::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #b89f88 0%, #8c7662 75%);
+}
+
+.desktop-frame .phone-notch {
+  display: none;
+}
+
+/* ==========================================================================
+   SOBRE DE PAPEL ARTESANAL Y SELLO DE CERA DERRETIDA 3D (Wax Seal)
+   ========================================================================== */
+
+.envelope-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  background-color: var(--inv-bg);
+  color: var(--inv-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+  overflow: hidden;
+  transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.envelope-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.65) 0%, transparent 70%),
+    linear-gradient(135deg, rgba(168, 130, 95, 0.06) 0%, transparent 48%, rgba(120, 85, 55, 0.06) 50%, transparent 52%),
+    linear-gradient(225deg, rgba(168, 130, 95, 0.06) 0%, transparent 48%, rgba(120, 85, 55, 0.06) 50%, transparent 52%);
+  pointer-events: none;
+}
+
+.envelope-overlay.opened {
+  opacity: 0;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+.hidden {
+  display: none;
+}
+
+.envelope-inner {
+  max-width: 20rem;
+  width: 100%;
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+#envBadge {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  opacity: 0.75;
+  font-weight: 600;
+}
+
+#envTitle {
+  font-size: 3.25rem;
+  line-height: 1.18;
+  padding: 0 0.5rem;
+  margin: 0;
+  font-weight: 400;
+  color: var(--inv-primary);
+}
+
+.envelope-seal-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.375rem 0;
+  text-align: center;
+}
+
+#waxSealSvgContainer {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#waxSealSvgContainer svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  margin: 0 auto;
+}
+
+.env-caption {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.7;
+  margin-top: 0.5rem;
+  letter-spacing: 0.025em;
+  font-weight: 500;
+}
+
+#invitationScrollArea {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+.wax-seal-wrapper {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+  filter: drop-shadow(0 12px 18px rgba(90, 55, 30, 0.28)) drop-shadow(0 4px 6px rgba(90, 55, 30, 0.18));
+}
+
+.wax-seal-wrapper:hover {
+  transform: scale(1.05) rotate(-1.5deg);
+  filter: drop-shadow(0 16px 22px rgba(90, 55, 30, 0.34)) drop-shadow(0 5px 8px rgba(90, 55, 30, 0.22));
+}
+
+.wax-seal-wrapper:active {
+  transform: scale(0.98);
+}
+
+/* ==========================================================================
+   COMPONENTES DE LA INVITACIÓN (ESTILO PAPELERÍA FINA)
+   ========================================================================== */
+
+.inv-card {
+  background: var(--inv-surface);
+  border: 1px solid var(--inv-border);
+  border-radius: 24px;
+  padding: 1.4rem;
+  box-shadow: 0 10px 30px -12px rgba(95, 68, 45, 0.08);
+}
+
+.inv-btn-primary {
+  background: var(--inv-primary);
+  color: var(--inv-on-primary, #ffffff);
+  border-radius: 9999px;
+  padding: 0.72rem 1.45rem;
+  font-weight: 600;
+  font-size: 0.84rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 6px 18px -5px var(--inv-primary);
+  text-decoration: none;
+}
+
+.inv-btn-primary:hover {
+  transform: translateY(-1.5px);
+  opacity: 0.95;
+}
+
+.inv-btn-outline {
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--inv-primary);
+  border: 1.5px solid var(--inv-primary);
+  border-radius: 9999px;
+  padding: 0.62rem 1.3rem;
+  font-weight: 600;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+  text-decoration: none;
+}
+
+.inv-btn-outline:hover {
+  background: var(--inv-primary-light);
+  transform: translateY(-1px);
+}
+
+.countdown-box {
+  background: var(--inv-bg);
+  border: 1px solid var(--inv-border);
+  border-radius: 16px;
+  padding: 0.65rem 0.4rem;
+  min-width: 62px;
+  text-align: center;
+  box-shadow: 0 4px 12px -4px rgba(95, 68, 45, 0.05);
+}
+
+/* Selector de punto focal interactivo para fotos */
+.focal-picker-container {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  cursor: crosshair;
+  user-select: none;
+  border: 2px solid var(--studio-border);
+  box-shadow: 0 4px 14px -4px rgba(100, 75, 55, 0.1);
+}
+
+.focal-reticle {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--studio-accent), 0 4px 12px rgba(0,0,0,0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: left 0.1s ease, top 0.1s ease;
+}
+
+.focal-reticle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  background: var(--studio-accent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Línea de tiempo (Itinerario) */
+.timeline-line {
+  position: relative;
+}
+.timeline-line::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 19px;
+  width: 2px;
+  background: var(--inv-border);
+}
+
+/* Contenedor QR nítido y 100% centrado */
+.qr-render-box {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.qr-render-box canvas,
+.qr-render-box img {
+  display: block !important;
+  margin: auto !important;
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Modo invitado pantalla completa */
+body.guest-standalone-mode .studio-chrome,
+body.guest-locked-mode .studio-chrome,
+body.guest-locked-mode #exitStandaloneBanner,
+body.guest-locked-mode #panelEditor,
+body.guest-locked-mode #panelGuests,
+body.guest-locked-mode #panelShare,
+body.guest-standalone-mode .phone-notch,
+body.guest-locked-mode .phone-notch {
+  display: none !important;
+}
+body.guest-standalone-mode #mobileBottomNav,
+body.guest-locked-mode #mobileBottomNav {
+  display: none !important;
+}
+body.guest-standalone-mode #panelPreview {
+  height: 100vh !important;
+  padding: 0 !important;
+  background: var(--inv-bg) !important;
+}
+body.guest-standalone-mode .phone-frame {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100vh !important;
+  max-height: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Ajustes responsive para pantallas medianas y móviles */
+@media (max-width: 1023px) {
+  .phone-frame {
+    width: 100%;
+    max-width: 440px;
+    height: calc(100vh - 165px);
+    max-height: none;
+    border-radius: 24px;
+    border-width: 5px;
+  }
+  .phone-notch {
+    display: none;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 1024px) {
+  .wax-seal-wrapper {
+    width: 132px;
+    height: 132px;
+  }
+}
+
+
+/* ==========================================================================
+   CSS CRÍTICO DEL MODO INVITADO (pinta correcto en 0ms, antes de Tailwind)
+   ========================================================================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#rsvpModal.hidden,
+#qrPassModal.hidden,
+#calendarModal.hidden,
+#galleryLightbox.hidden,
+#exitStandaloneBanner.hidden,
+#envGuestGreeting.hidden {
+  display: none !important;
+}
+
+.guest-hero-section {
+  position: relative;
+  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: center;
+  padding: 1.5rem 1.5rem 3rem;
+  overflow: hidden;
+  background-color: #3b2a22;
+}
+
+.guest-hero-section > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.guest-hero-section > div {
+  position: absolute;
+  inset: 0;
+}
+
+.guest-hero-section > div.relative {
+  position: relative;
+  inset: auto;
+  z-index: 10;
+  max-width: 28rem;
+  margin: 0 auto;
+  color: #fffdf9;
+}
+
+.guest-content-wrap {
+  padding: 1.5rem 1rem;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.guest-content-wrap > * + * {
+  margin-top: 1.25rem;
+}
+
+.guest-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.guest-gallery-card {
+  aspect-ratio: 4 / 3;
+  border-radius: 1rem;
+  overflow: hidden;
+  background-color: #f4ede4;
+  position: relative;
+  cursor: zoom-in;
+  border: 1px solid var(--inv-border);
+}
+
+.guest-gallery-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.guest-lazy-img {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.guest-lazy-img[data-loaded="1"] {
+  opacity: 1;
+}
+
+.countdown-box + .countdown-box {
+  margin-left: 0;
+}
+</style>
+</head>
+<body class="guest-standalone-mode guest-locked-mode inv-theme-romantic h-screen w-screen flex flex-col bg-[#faf6f0] text-[#3b302b] select-none md:select-auto overflow-hidden">
+  <script>
+    window.__retryImg = function (img) {
+      var n = parseInt(img.getAttribute('data-retry') || '0', 10);
+      if (n >= 3) return;
+      img.setAttribute('data-retry', String(n + 1));
+      var base = img.getAttribute('data-orig-src') || img.src;
+      img.setAttribute('data-orig-src', base);
+      setTimeout(function () {
+        img.src = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'r=' + (n + 1);
+      }, 700 * (n + 1));
+    };
+    window.__openEnvelopeEarly = function () {
+      var el = document.getElementById('envelopeOverlay');
+      if (el) el.classList.add('opened');
+      window.__openedEarly = true;
+      var sc = document.getElementById('invitationScrollArea');
+      if (sc) sc.scrollTop = 0;
+    };
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'guest' || params.get('gid') || params.get('guest')) {
+        document.body.classList.add('guest-standalone-mode', 'guest-locked-mode');
+      }
+    })();
+  </script>
+
+  <!-- ========================================================================
+       BARRA SUPERIOR CÁLIDA, DELICADA & 100% RESPONSIVE (Sin recortes en ninguna pantalla)
+       ======================================================================== -->
+  <!-- Botón flotante para salir del Modo Invitado Pantalla Completa -->
+  <div id="exitStandaloneBanner" class="hidden fixed top-3 right-3 z-50 flex items-center gap-2 bg-[#fffdf9]/95 backdrop-blur-md text-[#3b302b] px-4 py-2 rounded-full border border-[#dfd2c3] shadow-xl">
+    <span class="text-xs text-[#4d8b6e] font-semibold flex items-center gap-1.5">
+      <span class="w-2 h-2 rounded-full bg-[#4d8b6e] animate-pulse"></span>
+      Vista Real del Invitado
+    </span>
+    <button onclick="app.toggleStandaloneGuestMode(false)" class="ml-2 px-3 py-1 rounded-full bg-[#c87a65] hover:bg-[#b56752] text-white text-xs font-semibold transition shadow-sm">
+      Volver al Estudio
+    </button>
+  </div>
+
+  <!-- ========================================================================
+       CONTENEDOR PRINCIPAL DE TRABAJO (100% RESPONSIVE)
+       ======================================================================== -->
+  <main class="flex-1 flex flex-col lg:flex-row min-h-0 w-full overflow-hidden relative pb-14 lg:pb-0">
+
+    <!-- ======================================================================
+         VISTA 1A: PANEL EDITOR MODULAR (Izquierda en PC, Pestaña 1 en Móvil)
+         ====================================================================== -->
+    <!-- ======================================================================
+         VISTA 1B: PREVIEW INTERACTIVO EN VIVO (Derecha en PC, Pestaña 2 en Móvil)
+         ====================================================================== -->
+    <section id="panelPreview" class="flex-1 min-w-0 bg-[#f2eae0] flex flex-col items-center justify-between p-2 sm:p-3 lg:px-5 lg:py-3 h-full min-h-0 overflow-hidden relative" style="background-image: radial-gradient(circle at 50% 35%, #faf6f0 0%, #efe5d8 100%);">
+
+      <!-- Barra de Controles del Visor -->
+      <div class="studio-chrome w-full max-w-2xl mb-2 shrink-0 flex flex-wrap items-center justify-between gap-2 bg-[#fffdf9]/90 backdrop-blur-md border border-[#e5d9ca] rounded-2xl px-3 py-1.5 shadow-sm">
+        <div class="flex items-center gap-1 bg-[#f4ede4] p-0.5 rounded-xl border border-[#e5d9ca]">
+          <button onclick="app.setPreviewDevice('mobile')" id="devBtn-mobile" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-[#c87a65] text-white shadow-sm transition">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Celular
+          </button>
+          <button onclick="app.setPreviewDevice('desktop')" id="devBtn-desktop" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-[#7d6e65] hover:text-[#3b302b] transition">
+            <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Formato Web
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-[11px] font-medium text-[#7d6e65] hidden xl:inline">Probar Pase:</span>
+          <select id="previewGuestSelector" onchange="app.simulateGuestPass(this.value)" class="max-w-[210px] sm:max-w-[240px] truncate bg-white border border-[#dfd2c3] rounded-xl px-2.5 py-1 text-xs text-[#3f7a5e] font-semibold focus:outline-none cursor-pointer shadow-sm">
+            <option value="">🌐 Invitación General (Libre)</option>
+          </select>
+        </div>
+
+        <button onclick="app.reopenEnvelope()" class="px-2.5 py-1 rounded-xl bg-[#fbf3e6] hover:bg-[#f5e7cf] text-xs font-semibold text-[#9c6d32] flex items-center gap-1.5 border border-[#ebd7b7] transition shrink-0">
+          <i data-lucide="mail" class="w-3.5 h-3.5"></i> Cerrar Sobre
+        </button>
+      </div>
+
+      <!-- Marco del Dispositivo con la Invitación Renderizada -->
+      <div class="flex-1 w-full flex items-center justify-center min-h-0 overflow-hidden py-0.5">
+        <div id="phoneFrameContainer" class="phone-frame inv-theme-romantic desktop-frame" style="--inv-font-title: 'Pinyon Script', cursive;">
+          <div class="phone-notch"></div>
+
+          <!-- SOBRE DE APERTURA CON SELLO DE CERA DERRETIDA REALISTA 3D -->
+          <div id="envelopeOverlay" class="envelope-overlay">
+            <div class="envelope-inner max-w-xs w-full space-y-3 relative z-10 flex flex-col items-center">
+              <div class="text-[11px] uppercase tracking-[0.24em] opacity-75 font-semibold" id="envBadge">Mis 15</div>
+              <h1 class="invitation-title-font text-5xl sm:text-6xl leading-tight px-2" style="color: var(--inv-primary);" id="envTitle">Lara Jazmín</h1>
+
+              <div id="envGuestGreeting" class="hidden py-1.5 px-4 rounded-2xl border text-xs font-medium mx-auto shadow-sm" style="background: var(--inv-surface); border-color: var(--inv-border);">
+                Pase especial para <strong id="envGuestName">Familia García</strong> (<span id="envGuestMax">4</span> lugares)
+              </div>
+
+              <!-- SELLO DE CERA DERRETIDA ESTILIZADO CON PROFUNDIDAD EN LAS LETRAS -->
+              <div class="envelope-seal-block py-1.5 flex flex-col items-center">
+                <div onclick="window.app ? app.openEnvelope() : window.__openEnvelopeEarly()" class="wax-seal-wrapper" title="Tocar el sello de lacre para abrir la invitación">
+                  <div id="waxSealSvgContainer" class="w-full h-full"><svg viewBox="0 0 200 202" class="w-full h-full overflow-visible" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="waxOuterGrad" cx="32%" cy="28%" r="72%">
+        <stop offset="0%" stop-color="var(--wax-highlight)" />
+        <stop offset="28%" stop-color="var(--wax-base)" />
+        <stop offset="68%" stop-color="var(--wax-mid)" />
+        <stop offset="92%" stop-color="var(--wax-dark)" />
+        <stop offset="100%" stop-color="var(--wax-deep)" />
+      </radialGradient>
+      <linearGradient id="waxRimBevel" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="var(--wax-highlight)" stop-opacity="0.85" />
+        <stop offset="45%" stop-color="var(--wax-base)" stop-opacity="0.2" />
+        <stop offset="100%" stop-color="var(--wax-deep)" stop-opacity="0.85" />
+      </linearGradient>
+      <linearGradient id="waxPressedCavity" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="var(--wax-deep)" />
+        <stop offset="22%" stop-color="var(--wax-dark)" />
+        <stop offset="75%" stop-color="var(--wax-mid)" />
+        <stop offset="100%" stop-color="var(--wax-base)" />
+      </linearGradient>
+      <linearGradient id="waxInnerShadowRing" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#000000" stop-opacity="0.45" />
+        <stop offset="50%" stop-color="#000000" stop-opacity="0.08" />
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.35" />
+      </linearGradient>
+      <path id="waxCircleTextPathTop" d="M 52,100 A 48,48 0 1,1 148,100" />
+      <path id="waxCircleTextPathBottom" d="M 148,100 A 48,48 0 1,1 52,100" />
+    </defs>
+    
+        <path d="M 88,190 C 92,189 95,196 89,198 C 84,199 83,192 88,190 Z" fill="url(#waxOuterGrad)" />
+        <circle cx="76" cy="187" r="2.8" fill="url(#waxOuterGrad)" />
+        <circle cx="179" cy="150" r="3.4" fill="url(#waxOuterGrad)" />
+      
+    <path d="M 100,12 C 125,10 149,18 167,35 C 184,51 190,76 187,100 C 184,122 188,144 172,160 C 160,172 142,174 131,184 C 124,191 121,199 114,198 C 107,197 107,186 96,184 C 72,180 48,176 31,158 C 14,140 10,115 13,90 C 16,65 27,41 47,26 C 65,12 78,14 100,12 Z" fill="url(#waxOuterGrad)" stroke="var(--wax-deep)" stroke-width="1" />
+    <path d="M 100,21 C 122,19 143,26 159,41 C 174,56 179,78 177,99 C 174,119 177,138 163,152 C 151,164 132,169 114,174 C 95,178 55,168 39,151 C 24,135 20,113 23,90 C 26,68 36,47 54,34 C 70,21 81,23 100,21 Z" fill="none" stroke="url(#waxRimBevel)" stroke-width="5.5" opacity="0.85" />
+    <path d="M 42,52 C 58,30 85,22 114,24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.28" />
+    <circle cx="100" cy="100" r="61" fill="url(#waxPressedCavity)" stroke="url(#waxInnerShadowRing)" stroke-width="3.5" />
+    <circle cx="100" cy="100" r="55" fill="none" stroke="var(--wax-engraved)" stroke-width="1" stroke-dasharray="2.5 2.5" opacity="0.7" />
+    <circle cx="100" cy="100" r="41" fill="none" stroke="var(--wax-engraved)" stroke-width="0.9" opacity="0.55" />
+    <text font-size="6.2" font-weight="700" letter-spacing="1.7" fill="var(--wax-engraved)" opacity="0.78" text-anchor="middle">
+      <textPath href="#waxCircleTextPathTop" startOffset="50%">★ MIS 15 ★</textPath>
+    </text>
+    <text font-size="6" font-weight="700" letter-spacing="1.8" fill="var(--wax-engraved)" opacity="0.72" text-anchor="middle">
+      <textPath href="#waxCircleTextPathBottom" startOffset="50%">• INVITACIÓN PERSONAL •</textPath>
+    </text>
+    <text x="100" y="73" text-anchor="middle" font-size="8.5" fill="var(--wax-engraved)" opacity="0.85" letter-spacing="3">★ ★ ★</text>
+    <line x1="72" y1="78" x2="128" y2="78" stroke="var(--wax-engraved)" stroke-width="1" opacity="0.6" />
+    <text x="100.8" y="109.4" text-anchor="middle" font-size="34" font-weight="700" style="font-family: 'Pinyon Script', cursive;" fill="#ffffff" opacity="0.28">LJ</text>
+    <text x="99.2" y="106.8" text-anchor="middle" font-size="34" font-weight="700" style="font-family: 'Pinyon Script', cursive;" fill="#000000" opacity="0.5">LJ</text>
+    <text x="100" y="108" text-anchor="middle" font-size="34" font-weight="700" style="font-family: 'Pinyon Script', cursive;" fill="var(--wax-engraved)">LJ</text>
+    <line x1="72" y1="120" x2="128" y2="120" stroke="var(--wax-engraved)" stroke-width="1" opacity="0.6" />
+    <text x="100" y="131" text-anchor="middle" font-size="8.5" fill="var(--wax-engraved)" opacity="0.85" letter-spacing="3">★ ★ ★</text>
+  </svg></div>
+                </div>
+                <span class="env-caption text-[11px] opacity-70 mt-2 tracking-wide font-medium">✨ Tocá el sello de lacre para abrir el sobre</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- CONTENIDO SCROLLABLE DE LA INVITACIÓN -->
+          <div id="invitationScrollArea" class="invitation-viewport h-full overflow-y-auto overflow-x-hidden scroll-smooth">
+            <div class="guest-hero-section relative min-h-[440px] flex flex-col items-center justify-end text-center p-6 pb-12 overflow-hidden">
+      <img id="guestHeroImg" src="./media/cover-c9d1f04f.webp" alt="Lara Jazmín" decoding="async" fetchpriority="high" onerror="window.__retryImg && window.__retryImg(this)" class="absolute inset-0 w-full h-full object-cover transition-all duration-500" style="object-position: 53% 53%;" />
+      <div class="absolute inset-0" style="background: linear-gradient(to bottom, rgba(45,32,24,0.12) 0%, rgba(45,32,24,0.5) 62%, rgba(38,26,20,0.82) 100%);"></div>
+      <div class="relative z-10 max-w-md mx-auto text-[#fffdf9] space-y-3">
+        <div class="inline-block px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.22em] bg-white/20 backdrop-blur-md border border-white/30">Mis 15</div>
+        <h1 class="invitation-title-font text-5xl sm:text-6xl drop-shadow-md py-1 leading-tight">Lara Jazmín</h1>
+        <p class="text-xs sm:text-sm text-white/95 leading-relaxed font-normal"></p>
+      </div>
+    </div>
+    
+    <div class="guest-content-wrap px-4 py-6 space-y-5 max-w-xl mx-auto">
+      <div class="inv-card text-center space-y-4">
+          <div class="text-[11px] font-bold uppercase tracking-widest" style="color: var(--inv-primary);">Reserva este Momento</div>
+          <div class="invitation-heading text-2xl font-bold">Viernes 8 de Enero • 21:30 hs</div>
+          <div class="flex items-center justify-center gap-2 sm:gap-3">
+            <div class="countdown-box"><div id="cd-days" class="invitation-heading text-2xl font-bold" style="color: var(--inv-primary);">37</div><div class="text-[10px] uppercase tracking-wider opacity-70">Días</div></div>
+            <div class="countdown-box"><div id="cd-hours" class="invitation-heading text-2xl font-bold" style="color: var(--inv-primary);">00</div><div class="text-[10px] uppercase tracking-wider opacity-70">Horas</div></div>
+            <div class="countdown-box"><div id="cd-mins" class="invitation-heading text-2xl font-bold" style="color: var(--inv-primary);">33</div><div class="text-[10px] uppercase tracking-wider opacity-70">Min</div></div>
+            <div class="countdown-box"><div id="cd-secs" class="invitation-heading text-2xl font-bold" style="color: var(--inv-primary);">03</div><div class="text-[10px] uppercase tracking-wider opacity-70">Seg</div></div>
+          </div>
+          <div class="pt-1">
+            <button onclick="window.app && app.openCalendarModal()" class="inv-btn-outline text-xs">📅 Agendar en mi Calendario</button>
+          </div>
+        </div>
+          <div class="inv-card text-center space-y-3">
+            <div class="w-11 h-11 rounded-full mx-auto flex items-center justify-center text-lg" style="background: var(--inv-primary-light); color: var(--inv-primary);">🥂</div>
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-widest opacity-60">Lugar de Celebración</div>
+              <h3 class="invitation-heading text-2xl font-bold mt-0.5">Jano's Quilmes</h3>
+              <div class="text-xs font-semibold mt-1" style="color: var(--inv-primary);">21:30 hs</div>
+              <p class="text-xs opacity-75 mt-1">Gral. Manuel Savio 3151, B1882 Quilmes, Provincia de Buenos Aires</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <a href="https://www.google.com/maps/search/?api=1&query=Jano's%20Quilmes%20Gral.%20Manuel%20Savio%203151%2C%20B1882%20Quilmes%2C%20Provincia%20de%20Buenos%20Aires" target="_blank" class="inv-btn-primary text-xs">📍 Cómo llegar (Maps)</a>
+            </div>
+          </div><div class="inv-card space-y-4">
+          <div class="text-center">
+            <div class="text-[10px] font-bold uppercase tracking-widest" style="color: var(--inv-primary);">Paso a Paso</div>
+            <h3 class="invitation-heading text-2xl font-bold">Momentos del Evento</h3>
+          </div>
+          <div class="timeline-line space-y-4 pl-2">
+            <div class="flex items-start gap-3.5 relative">
+              <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-xs font-bold z-10 shadow-sm" style="background: var(--inv-primary); color: var(--inv-on-primary, #fff);">✨</div>
+              <div class="pt-0.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--inv-primary);">21:30 hs</span>
+                <h4 class="font-bold text-sm">Recepción &amp; Islas Gourmet</h4>
+                <p class="text-xs opacity-75">Degustación de bienvenida y tragos de autor solo para mayores con DNI</p>
+              </div>
+            </div><div class="flex items-start gap-3.5 relative">
+              <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-xs font-bold z-10 shadow-sm" style="background: var(--inv-primary); color: var(--inv-on-primary, #fff);">✨</div>
+              <div class="pt-0.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--inv-primary);">21:30 hs</span>
+                <h4 class="font-bold text-sm">Ingreso y Rosas</h4>
+                <p class="text-xs opacity-75"></p>
+              </div>
+            </div><div class="flex items-start gap-3.5 relative">
+              <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-xs font-bold z-10 shadow-sm" style="background: var(--inv-primary); color: var(--inv-on-primary, #fff);">✨</div>
+              <div class="pt-0.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--inv-primary);">05:30 hs</span>
+                <h4 class="font-bold text-sm">Cierre</h4>
+                <p class="text-xs opacity-75"></p>
+              </div>
+            </div>
+          </div>
+        </div><div class="inv-card space-y-3.5">
+          <div class="text-center">
+            <div class="text-[10px] font-bold uppercase tracking-widest" style="color: var(--inv-primary);">Recuerdos</div>
+            <h3 class="invitation-heading text-2xl font-bold">Álbum de Fotos</h3>
+            <p class="text-[11px] opacity-70">Tocá cualquier imagen para verla en detalle</p>
+          </div>
+          <div class="guest-gallery-grid grid grid-cols-2 gap-2.5">
+            <div onclick="window.app && app.openLightbox('./media/gallery-0-1df059ed.webp')" class="guest-gallery-card aspect-[4/3] rounded-2xl overflow-hidden cursor-zoom-in border shadow-sm" style="border-color: var(--inv-border);">
+              <img data-guest-src="./media/gallery-0-1df059ed.webp" data-loaded="0" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Foto" decoding="async" class="w-full h-full object-cover guest-lazy-img hover:scale-105 transition duration-300" />
+            </div><div onclick="window.app && app.openLightbox('./media/gallery-1-781c7d11.webp')" class="guest-gallery-card aspect-[4/3] rounded-2xl overflow-hidden cursor-zoom-in border shadow-sm" style="border-color: var(--inv-border);">
+              <img data-guest-src="./media/gallery-1-781c7d11.webp" data-loaded="0" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Foto" decoding="async" class="w-full h-full object-cover guest-lazy-img hover:scale-105 transition duration-300" />
+            </div><div onclick="window.app && app.openLightbox('./media/gallery-2-fdcaad94.webp')" class="guest-gallery-card aspect-[4/3] rounded-2xl overflow-hidden cursor-zoom-in border shadow-sm" style="border-color: var(--inv-border);">
+              <img data-guest-src="./media/gallery-2-fdcaad94.webp" data-loaded="0" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Foto" decoding="async" class="w-full h-full object-cover guest-lazy-img hover:scale-105 transition duration-300" />
+            </div><div onclick="window.app && app.openLightbox('./media/gallery-3-6fa7aee1.webp')" class="guest-gallery-card aspect-[4/3] rounded-2xl overflow-hidden cursor-zoom-in border shadow-sm" style="border-color: var(--inv-border);">
+              <img data-guest-src="./media/gallery-3-6fa7aee1.webp" data-loaded="0" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Foto" decoding="async" class="w-full h-full object-cover guest-lazy-img hover:scale-105 transition duration-300" />
+            </div><div onclick="window.app && app.openLightbox('./media/gallery-4-648da0fa.webp')" class="guest-gallery-card aspect-[4/3] rounded-2xl overflow-hidden cursor-zoom-in border shadow-sm" style="border-color: var(--inv-border);">
+              <img data-guest-src="./media/gallery-4-648da0fa.webp" data-loaded="0" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Foto" decoding="async" class="w-full h-full object-cover guest-lazy-img hover:scale-105 transition duration-300" />
+            </div><div onclick="window.app && app.openLightbox('./media/gallery-5-824bf6f1.webp')" class="guest-gallery-card aspect-[4/3] rounded-2xl overflow-hidden cursor-zoom-in border shadow-sm" style="border-color: var(--inv-border);">
+              <img data-guest-src="./media/gallery-5-824bf6f1.webp" data-loaded="0" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Foto" decoding="async" class="w-full h-full object-cover guest-lazy-img hover:scale-105 transition duration-300" />
+            </div><div onclick="window.app && app.openLightbox('./media/gallery-6-4a270041.webp')" class="guest-gallery-card aspect-[4/3] rounded-2xl overflow-hidden cursor-zoom-in border shadow-sm" style="border-color: var(--inv-border);">
+              <img data-guest-src="./media/gallery-6-4a270041.webp" data-loaded="0" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Foto" decoding="async" class="w-full h-full object-cover guest-lazy-img hover:scale-105 transition duration-300" />
+            </div><div onclick="window.app && app.openLightbox('./media/gallery-7-2c341557.webp')" class="guest-gallery-card aspect-[4/3] rounded-2xl overflow-hidden cursor-zoom-in border shadow-sm" style="border-color: var(--inv-border);">
+              <img data-guest-src="./media/gallery-7-2c341557.webp" data-loaded="0" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Foto" decoding="async" class="w-full h-full object-cover guest-lazy-img hover:scale-105 transition duration-300" />
+            </div>
+          </div>
+        </div><div class="inv-card text-center space-y-2.5">
+          <div class="w-11 h-11 rounded-full mx-auto flex items-center justify-center text-lg" style="background: var(--inv-primary-light); color: var(--inv-primary);">👗</div>
+          <div class="text-[10px] font-bold uppercase tracking-widest opacity-60">Código de Vestimenta</div>
+          <h3 class="invitation-heading text-2xl font-bold">Elegante</h3>
+          <p class="text-xs opacity-85 px-3.5 py-2.5 rounded-2xl" style="background: var(--inv-primary-light);">NO USAR BORDÓ</p>
+        </div><div class="inv-card text-center space-y-3.5">
+          <div class="w-11 h-11 rounded-full mx-auto flex items-center justify-center text-lg" style="background: var(--inv-primary-light); color: var(--inv-primary);">🎁</div>
+          <h3 class="invitation-heading text-2xl font-bold">Mesa de Regalos</h3>
+          <p class="text-xs opacity-80 leading-relaxed">Tu compañía es lo más valioso. Si deseás realizar un regalo digital:</p>
+          <div class="p-4 rounded-2xl text-left space-y-2.5 border" style="background: var(--inv-bg); border-color: var(--inv-border);">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[10px] uppercase opacity-60 font-semibold">Alias Bancario / MP</div>
+                <div class="text-xs font-bold font-mono">lara1511.mp</div>
+              </div>
+              <button onclick="window.app && app.copyToClipboard('lara1511.mp', 'Alias copiado al portapapeles')" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold shadow-sm" style="background: var(--inv-primary); color: var(--inv-on-primary, #fff);">Copiar Alias</button>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t" style="border-color: var(--inv-border);">
+              <div class="overflow-hidden">
+                <div class="text-[10px] uppercase opacity-60 font-semibold">CBU / CVU</div>
+                <div class="text-xs font-mono truncate">0000003100070005872649</div>
+              </div>
+              <button onclick="window.app && app.copyToClipboard('0000003100070005872649', 'CBU copiado al portapapeles')" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold shrink-0" style="background: var(--inv-primary-light); color: var(--inv-primary);">Copiar CBU</button>
+            </div>
+            <div class="text-[11px] opacity-75 pt-1"> Lara Jazmin Aguirre • MercadoPago</div>
+          </div>
+          <div class="text-[11px] opacity-75">✉️ Cofre de sobres disponible dentro del salón</div>
+        </div><div class="inv-card text-center space-y-4 border-2" style="border-color: var(--inv-primary);">
+          <div class="w-12 h-12 rounded-full mx-auto flex items-center justify-center text-xl shadow-sm" style="background: var(--inv-primary); color: var(--inv-on-primary, #fff);">💌</div>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-widest" style="color: var(--inv-primary);">Nos Encantaría Contar con Vos</div>
+            <h3 class="invitation-heading text-2xl font-bold mt-0.5">Confirmación de Asistencia</h3>
+            <p class="text-xs opacity-80 mt-1 leading-relaxed">Confirmá tus lugares, indicá el <strong>menú individual de cada integrante</strong> y sugerí tu <strong>canción favorita para bailar</strong>.</p>
+          </div>
+          <button onclick="window.app && app.openRsvpModal('')" class="inv-btn-primary w-full py-3.5 text-sm font-bold">✨ Confirmar Asistencia y Menús</button>
+        </div>
+    </div>
+    <div class="mx-4 mt-8 mb-6 p-5 rounded-3xl border text-center space-y-3" style="background: var(--inv-surface); border-color: var(--inv-border);">
+        <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest" style="background: var(--inv-primary-light); color: var(--inv-primary);">🏛️ Celebración Realizada en</div>
+        <h4 class="invitation-heading text-2xl font-bold">Jano's Quilmes</h4>
+        <p class="text-xs opacity-75 leading-relaxed max-w-md mx-auto">¿Querés celebrar tu evento con nosotros? Jardines, alta gastronomía propia y organización integral.</p>
+        <div class="pt-1 flex justify-center">
+          <a href="https://wa.me/1130094582?text=Hola%20Jano's%20Quilmes!%20Vi%20la%20invitaci%C3%B3n%20virtual%20de%20Lara%20Jazm%C3%ADn%20y%20quer%C3%ADa%20consultar%20por%20fechas%20disponibles%20para%20un%20evento." target="_blank" class="inv-btn-outline text-xs">💬 Consultar al Salón por WhatsApp</a>
+        </div>
+      </div>
+    <footer class="text-center py-6 text-[11px] opacity-55 border-t" style="border-color: var(--inv-border);">
+      Diseñado con cariño en <strong>InvitaStudio Atelier</strong>
+    </footer>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VISTA 2: CENTRO DE INVITADOS, CATERING, MESAS & DJ (100% RESPONSIVE)
+         ====================================================================== -->
+    <!-- ======================================================================
+         VISTA 3: COMPARTIR, GENERADOR QR REAL & BACKUP DEL SISTEMA
+         ====================================================================== -->
+    </main>
+
+  <!-- ========================================================================
+       NAVEGACIÓN INFERIOR MÓVIL CÁLIDA
+       ======================================================================== -->
+  <!-- ========================================================================
+       MODAL 1: FORMULARIO RSVP UNIFICADO 360° (ESTILO DELICADO, CÁLIDO & AMIGABLE)
+       ======================================================================== -->
+  <div id="rsvpModal" class="hidden fixed inset-0 z-50 bg-[#3b302b]/45 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#fffdf9] border border-[#e5d9ca] rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl text-[#3b302b] overflow-hidden">
+      <!-- Encabezado Fijo del Modal -->
+      <div class="flex items-center justify-between border-b border-[#efe6dc] bg-[#faf6f0] px-5 py-3.5 shrink-0">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-[#b56752]">Confirmación de Asistencia & Menús</span>
+          <h3 class="text-xl font-bold text-[#3b302b]" style="font-family: 'Cormorant Garamond', serif;" id="rsvpModalTitle">¡Qué alegría celebrar juntos!</h3>
+        </div>
+        <button onclick="app.closeRsvpModal()" class="p-1.5 rounded-full bg-white hover:bg-[#f4ede4] text-[#7d6e65] hover:text-[#3b302b] border border-[#e8dfd3] transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Cuerpo Scrollable del Formulario -->
+      <form id="rsvpForm" onsubmit="app.submitRsvpForm(event)" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs min-h-0">
+        <input type="hidden" id="rsvpGuestId" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-[#5c4d44] font-semibold mb-1">Nombre del Grupo Familiar o Invitado *</label>
+            <input type="text" id="rsvpName" required placeholder="Ej: Familia Rodríguez / Martín Pérez" class="w-full studio-input px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[#5c4d44] font-semibold mb-1">📱 Tu WhatsApp</label>
+            <input type="tel" id="rsvpPhone" placeholder="11 2345 6789" class="w-full studio-input px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <!-- ¿Asistirás? -->
+        <div>
+          <label class="block text-[#5c4d44] font-semibold mb-1.5">¿Podrán acompañarnos en este día? *</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="rsvpStatus" value="confirmed" checked onchange="app.toggleRsvpAttendanceFields()" class="peer sr-only" />
+              <div class="p-2.5 rounded-2xl border border-[#e5d9ca] bg-[#fcf9f5] text-[#6e5f55] peer-checked:border-[#4d8b6e] peer-checked:bg-[#e9f5ee] peer-checked:text-[#2f634b] text-center font-semibold transition shadow-sm">
+                🎉 ¡Sí, confirmamos asistencia!
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="rsvpStatus" value="declined" onchange="app.toggleRsvpAttendanceFields()" class="peer sr-only" />
+              <div class="p-2.5 rounded-2xl border border-[#e5d9ca] bg-[#fcf9f5] text-[#6e5f55] peer-checked:border-[#c95b6b] peer-checked:bg-[#fceeef] peer-checked:text-[#9e3b49] text-center font-semibold transition shadow-sm">
+                💌 No podremos asistir
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Campos solo si asiste -->
+        <div id="rsvpAttendingFields" class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[#5c4d44] font-semibold mb-1">
+                Cantidad de Adultos <span id="rsvpMaxLabel" class="text-[10px] text-[#b56752] font-bold"></span>
+              </label>
+              <select id="rsvpAdults" onchange="app.onRsvpCountChange('adults')" class="w-full studio-input px-3 py-2 font-medium cursor-pointer">
+                <option value="1">1 Adulto</option>
+                <option value="2">2 Adultos</option>
+                <option value="3">3 Adultos</option>
+                <option value="4">4 Adultos</option>
+                <option value="5">5 Adultos</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[#5c4d44] font-semibold mb-1">Niños / Menores</label>
+              <select id="rsvpKids" onchange="app.onRsvpCountChange('kids')" class="w-full studio-input px-3 py-2 font-medium cursor-pointer">
+                <option value="0">Sin niños</option>
+                <option value="1">1 Niño</option>
+                <option value="2">2 Niños</option>
+                <option value="3">3 Niños</option>
+                <option value="4">4 Niños</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- DESGLOSE INDIVIDUAL DE MENÚ / RESTRICCIÓN POR CADA INTEGRANTE -->
+          <div class="bg-[#faf6f0] border border-[#e5d9ca] rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-[#b56752] flex items-center gap-1.5">
+                <span>🍽️ Menú / Preferencia Alimentaria por Persona</span>
+              </div>
+              <span id="rsvpTotalBadgesCount" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#f9ece8] text-[#b56752] border border-[#e8cfc7]">1 asistente</span>
+            </div>
+            <p class="text-[11px] text-[#7d6e65] leading-relaxed">
+              Indicá el nombre de cada integrante y su menú si alguno necesita opción celíaca, vegetariana, vegana o infantil:
+            </p>
+            <div id="rsvpAttendeesDietList" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div>
+            <label class="block text-[#5c4d44] font-semibold mb-1">🎵 ¿Qué canción no puede faltar para bailar? (Sugerencia para el DJ)</label>
+            <input type="text" id="rsvpSong" placeholder="Ej: La Morocha - Luck Ra / Tu tema favorito" class="w-full studio-input px-3 py-2" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[#5c4d44] font-semibold mb-1">💌 Dedicatoria para los anfitriones o nota sobre alergias</label>
+          <textarea id="rsvpMessage" rows="2" placeholder="¡Qué felicidad compartir este momento tan especial con ustedes!" class="w-full studio-input px-3 py-2 resize-none"></textarea>
+        </div>
+
+        <div class="pt-1">
+          <button type="submit" class="w-full py-3 rounded-2xl studio-btn-primary font-bold text-sm shadow-md transition">
+            ✨ Confirmar Asistencia y Ver mi Pase QR
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: CREAR PASE FAMILIAR / INVITADO CON CUPO
+       ======================================================================== -->
+  <!-- ========================================================================
+       MODAL 3: IMPORTACIÓN MASIVA DE INVITADOS
+       ======================================================================== -->
+  <!-- ========================================================================
+       MODAL 4: PASE QR DIGITAL DE ACCESO & ENVÍO WHATSAPP AL ANFITRIÓN
+       ======================================================================== -->
+  <div id="qrPassModal" class="hidden fixed inset-0 z-50 bg-[#3b302b]/55 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#fffdf9] border border-[#e5d9ca] text-[#3b302b] rounded-3xl max-w-xs w-full p-5 text-center space-y-3 shadow-2xl relative">
+      <button onclick="document.getElementById('qrPassModal').classList.add('hidden')" class="absolute top-3 right-3 p-1.5 rounded-full bg-[#f4ede4] hover:bg-[#e8dfd3] text-[#6e5f55]">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <div class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#e9f5ee] text-[#3b7559] border border-[#c5e3d2]">
+        ✓ Pase Personal Confirmado
+      </div>
+      <h3 class="text-2xl font-bold text-[#3b302b]" style="font-family: 'Cormorant Garamond', serif;" id="passEventTitle">Valentina</h3>
+      <div class="bg-[#faf6f0] border border-[#e8dfd3] rounded-2xl p-3 space-y-1">
+        <div class="text-sm font-bold text-[#3b302b]" id="passGuestName">Familia García</div>
+        <div class="text-xs text-[#6e5f55] font-medium" id="passGuestDetails">4 Lugares • Mesa 1</div>
+        <div class="text-[11px] text-[#b56752] font-semibold leading-snug" id="passGuestDiet">Menú Estándar</div>
+      </div>
+      <div id="passQrBox" class="qr-render-box flex justify-center py-2.5 bg-white rounded-2xl border border-[#efe6dc] max-w-[180px] mx-auto"></div>
+      <p class="text-[11px] text-[#7d6e65]">Escaneable con cualquier cámara de celular para verificar el pase o abrir la invitación:</p>
+
+      <div class="space-y-2 pt-1">
+        <button id="btnSendRsvpToHostWa" onclick="app.sendRsvpConfirmationToHost()" class="w-full py-2.5 rounded-xl bg-[#4d8b6e] hover:bg-[#3f785d] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar Confirmación por WhatsApp
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="app.downloadPassQrImage()" class="py-2 px-2.5 rounded-xl bg-[#fbf3e6] hover:bg-[#f4e3c6] text-[#8c5e24] border border-[#e6cda5] text-[11px] font-bold flex items-center justify-center gap-1">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Bajar QR
+          </button>
+          <button onclick="app.openCalendarModal()" class="py-2 px-2.5 rounded-xl studio-btn-soft text-[11px] font-semibold flex items-center justify-center gap-1">
+            <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-[#c87a65]"></i> Agendar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 5: SELECTOR DE CALENDARIO (GOOGLE CALENDAR, OUTLOOK WEB & .ICS)
+       ======================================================================== -->
+  <div id="calendarModal" onclick="if(event.target === this) app.closeCalendarModal()" class="hidden fixed inset-0 z-[60] bg-[#3b302b]/55 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#fffdf9] border border-[#e5d9ca] text-[#3b302b] rounded-3xl max-w-sm w-full p-5 text-center space-y-3.5 shadow-2xl relative">
+      <button onclick="app.closeCalendarModal()" class="absolute top-3.5 right-3.5 p-1.5 rounded-full bg-[#f4ede4] hover:bg-[#e8dfd3] text-[#6e5f55] transition" title="Cerrar">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#f9ece8] text-[#b56752] border border-[#e8cfc7]">
+        📅 Reserva este Momento
+      </div>
+
+      <h3 class="text-2xl font-bold text-[#3b302b]" style="font-family: 'Cormorant Garamond', serif;">Agendar en mi Calendario</h3>
+
+      <div class="bg-[#faf6f0] border border-[#e8dfd3] rounded-2xl p-3 space-y-1 text-left">
+        <div class="text-xs font-bold text-[#3b302b] truncate" id="calModalEventTitle">Valentina</div>
+        <div class="text-[11px] text-[#b56752] font-semibold" id="calModalEventDate">Sábado 21 de Noviembre • 21:00 hs</div>
+        <div class="text-[11px] text-[#6e5f55] truncate" id="calModalEventLocation">📍 Salón Janos San Isidro</div>
+      </div>
+
+      <p class="text-[11px] text-[#7d6e65] leading-relaxed">
+        Elegí tu calendario preferido para guardar el recordatorio automático con horario y ubicación:
+      </p>
+
+      <div class="space-y-2 pt-0.5">
+        <!-- Opción 1: Google Calendar -->
+        <button onclick="app.openGoogleCalendar()" class="w-full py-2.5 px-3.5 rounded-2xl bg-white hover:bg-[#f4f8ff] text-[#3b302b] border-2 border-[#4285F4]/40 hover:border-[#4285F4] text-xs font-bold flex items-center justify-between gap-2.5 transition shadow-sm group">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-xl bg-[#eef4ff] flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="4" width="18" height="17" rx="3" fill="#4285F4"/>
+                <path d="M3 9H21V18C21 19.6569 19.6569 21 18 21H6C4.34315 21 3 19.6569 3 18V9Z" fill="#ffffff"/>
+                <rect x="7" y="2" width="2" height="4" rx="1" fill="#1967D2"/>
+                <rect x="15" y="2" width="2" height="4" rx="1" fill="#1967D2"/>
+                <text x="12" y="17.5" text-anchor="middle" fill="#4285F4" font-size="8.5" font-weight="bold" font-family="sans-serif">31</text>
+              </svg>
+            </span>
+            <span class="text-left truncate">
+              <span class="block text-xs font-bold text-[#2b221e]">Google Calendar</span>
+              <span class="block text-[10px] font-normal text-[#6e5f55]">Android, Gmail y navegador web</span>
+            </span>
+          </span>
+          <span class="text-[#4285F4] text-xs font-bold group-hover:translate-x-0.5 transition">Abrir →</span>
+        </button>
+
+        <!-- Opción 2: Outlook Web / Office 365 -->
+        <button onclick="app.openOutlookWebCalendar()" class="w-full py-2.5 px-3.5 rounded-2xl bg-white hover:bg-[#f3f8fc] text-[#3b302b] border border-[#dfd2c3] hover:border-[#0078D4] text-xs font-semibold flex items-center justify-between gap-2.5 transition shadow-sm group">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-xl bg-[#eaf3fb] text-[#0078D4] flex items-center justify-center shrink-0 font-bold text-xs">
+              📅
+            </span>
+            <span class="text-left truncate">
+              <span class="block text-xs font-bold text-[#2b221e]">Outlook.com / Hotmail (Web)</span>
+              <span class="block text-[10px] font-normal text-[#6e5f55]">Agendar directo en Outlook online</span>
+            </span>
+          </span>
+          <span class="text-[#0078D4] text-xs font-bold group-hover:translate-x-0.5 transition">Abrir →</span>
+        </button>
+
+        <!-- Opción 3: Archivo .ICS (Outlook Escritorio / Apple iCal) -->
+        <button onclick="app.downloadCalendarIcs()" class="w-full py-2.5 px-3.5 rounded-2xl bg-[#fcf9f5] hover:bg-[#f4ede4] text-[#3b302b] border border-[#e5d9ca] text-xs font-semibold flex items-center justify-between gap-2.5 transition shadow-sm group">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-xl bg-[#f9ece8] text-[#b56752] flex items-center justify-center shrink-0 font-bold text-xs">
+              📲
+            </span>
+            <span class="text-left truncate">
+              <span class="block text-xs font-bold text-[#3b302b]">Outlook App / Apple Calendar (.ICS)</span>
+              <span class="block text-[10px] font-normal text-[#7d6e65]">Para Outlook de escritorio, iPhone o Mac</span>
+            </span>
+          </span>
+          <span class="text-[#b56752] text-xs font-bold group-hover:translate-x-0.5 transition">Bajar .ICS</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX DE GALERÍA DE FOTOS -->
+  <div id="galleryLightbox" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 z-50 bg-[#2a211d]/90 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out">
+    <img id="lightboxImg" src="" alt="Foto ampliada" class="max-h-[88vh] max-w-[92vw] rounded-3xl shadow-2xl object-contain border-4 border-[#fffdf9]" />
+  </div>
+
+  <!-- TOAST DE NOTIFICACIONES -->
+  <div id="toastContainer" class="fixed bottom-16 lg:bottom-6 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Lógica Principal de la Aplicación -->
+  <script>window.__STATIC_PAGES_MODE__ = true; window.__INITIAL_SERVER_DATA__ = {"state":{"theme":"romantic","titleFont":"Pinyon Script","waxShape":"vintage-drip","badge":"Mis 15","sealInitials":"LJ","title":"Lara Jazmín","subtitle":"","enableEnvelope":true,"organizerWhatsapp":"1130094582","coverImage":"./media/cover-c9d1f04f.webp","focalX":53,"focalY":53,"overlayOpacity":"50","eventDate":"2027-01-08T21:30","dateDisplay":"Viernes 8 de Enero • 21:30 hs","showCeremony":false,"ceremonyName":"","ceremonyTime":"21:30 hs","ceremonyAddress":"","partyName":"Jano's Quilmes","partyTime":"21:30 hs","partyAddress":"Gral. Manuel Savio 3151, B1882 Quilmes, Provincia de Buenos Aires","dressCodeTitle":"Elegante","dressCodeNote":"NO USAR BORDÓ","giftText":"Tu compañía es lo más valioso. Si deseás realizar un regalo digital:","giftAlias":"lara1511.mp","giftCbu":"0000003100070005872649","giftHolder":" Lara Jazmin Aguirre • MercadoPago","giftCashNote":"Cofre de sobres disponible dentro del salón","socialHashtag":"#MartinaEnImperial","albumUrl":"https://photos.google.com","enableSalonBranding":true,"salonName":"Jano's Quilmes","salonWhatsapp":"1130094582","salonSlogan":"¿Querés celebrar tu evento con nosotros? Jardines, alta gastronomía propia y organización integral.","timeline":[{"time":"21:30 hs","title":"Recepción & Islas Gourmet","desc":"Degustación de bienvenida y tragos de autor solo para mayores con DNI"},{"time":"21:30 hs","title":"Ingreso y Rosas","desc":""},{"time":"05:30 hs","title":"Cierre","desc":""}],"gallery":["./media/gallery-0-1df059ed.webp","./media/gallery-1-781c7d11.webp","./media/gallery-2-fdcaad94.webp","./media/gallery-3-6fa7aee1.webp","./media/gallery-4-648da0fa.webp","./media/gallery-5-824bf6f1.webp","./media/gallery-6-4a270041.webp","./media/gallery-7-2c341557.webp"],"sectionsOrder":[{"id":"countdown","label":"⏳ Cuenta Regresiva","enabled":true},{"id":"locations","label":"📍 Cómo Llegar al Salón (GPS)","enabled":true},{"id":"timeline","label":"🥂 Cronograma en Salón","enabled":true},{"id":"gallery","label":"📸 Fotos del Salón y Quinceañera","enabled":true},{"id":"dresscode","label":"👗 Código de Vestimenta","enabled":true},{"id":"gifts","label":"🎁 Regalos / Alias","enabled":true},{"id":"rsvp","label":"✅ Confirmación & Menú Especial Salón","enabled":true}],"eventSlug":"lara-jazmin","githubPagesUrl":"https://shisasjef.github.io/invitaciones/lara-jazmin/"},"guests":[],"updatedAt":1796255816194};</script>
+  <script defer src="../assets/app.js"></script>
+</body>
+</html>

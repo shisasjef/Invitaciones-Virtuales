@@ -1,0 +1,6 @@
+cloudflared.exe
+event-state.json
+event-state.json.tmp
+github-config.json
+*.tmp
+node_modules/

@@ -1,0 +1,844 @@
+/* ==========================================================================
+   InvitaStudio Pro — Atelier Cálido, Delicado & Amigable
+   Sistema de Diseño Boutique, 20 Tipografías & Sello de Lacre 3D
+   100% Responsive (PC, Notebooks, Tablets y Celulares)
+   ========================================================================== */
+
+:root {
+  /* Paleta del Estudio: Delicada, Cálida, Luminosa y Amigable */
+  --studio-bg: #faf6f0;
+  --studio-canvas: #f2eae0;
+  --studio-surface: #ffffff;
+  --studio-surface-2: #fcf9f5;
+  --studio-surface-3: #f4ede4;
+  --studio-border: #e8dfd3;
+  --studio-border-strong: #d5c5b3;
+  --studio-text: #3b302b;
+  --studio-muted: #7d6e65;
+  --studio-subtle: #a8998e;
+
+  /* Acentos Cálidos: Rosa Terracota, Champagne Dorado y Salvia Suave */
+  --studio-accent: #c87a65;
+  --studio-accent-hover: #b56752;
+  --studio-accent-soft: #f9ece8;
+  --studio-gold: #b8864b;
+  --studio-gold-soft: #fbf3e6;
+  --studio-sage: #4d8b6e;
+  --studio-sage-soft: #e9f5ee;
+  --studio-rose: #c95b6b;
+  --studio-rose-soft: #fceeef;
+
+  /* Variables dinámicas de la invitación */
+  --inv-bg: #faf7f2;
+  --inv-surface: #ffffff;
+  --inv-text: #362c28;
+  --inv-muted: #75675e;
+  --inv-primary: #a87c56;
+  --inv-on-primary: #ffffff;
+  --inv-primary-light: rgba(168, 124, 86, 0.12);
+  --inv-accent: #c9a368;
+  --inv-border: rgba(168, 124, 86, 0.22);
+
+  /* Variables dinámicas del Sello de Lacre (Cera Derretida adaptada al tema) */
+  --wax-highlight: #ebd094;
+  --wax-base: #ba8a46;
+  --wax-mid: #946628;
+  --wax-dark: #664314;
+  --wax-deep: #452b09;
+  --wax-engraved: #3d2405;
+
+  /* Tipografías dinámicas */
+  --inv-font-title: 'Great Vibes', cursive;
+  --inv-font-heading: 'Cormorant Garamond', Georgia, serif;
+  --inv-font-body: 'Plus Jakarta Sans', -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--studio-bg);
+  color: var(--studio-text);
+  overflow: hidden;
+}
+
+body.guest-standalone-mode {
+  overflow: auto;
+  background-color: var(--inv-bg);
+}
+
+/* Scrollbars suaves y cálidos */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(168, 146, 128, 0.32);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 146, 128, 0.55);
+}
+
+/* Utilidades de Estudio Delicado */
+.studio-card {
+  background: var(--studio-surface);
+  border: 1px solid var(--studio-border);
+  border-radius: 20px;
+  box-shadow: 0 6px 24px -8px rgba(110, 82, 60, 0.06);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.studio-card:hover {
+  box-shadow: 0 10px 28px -8px rgba(110, 82, 60, 0.1);
+}
+
+.studio-input {
+  background-color: var(--studio-surface-2);
+  border: 1px solid var(--studio-border);
+  color: var(--studio-text);
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+.studio-input::placeholder {
+  color: var(--studio-subtle);
+}
+
+.studio-input:focus {
+  background-color: #ffffff;
+  border-color: var(--studio-accent);
+  box-shadow: 0 0 0 3px rgba(200, 122, 101, 0.14);
+  outline: none;
+}
+
+.studio-btn-primary {
+  background: linear-gradient(135deg, #d18670 0%, #bf6d57 100%);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 6px 18px -4px rgba(191, 109, 87, 0.38);
+  transition: all 0.2s ease;
+}
+
+.studio-btn-primary:hover {
+  background: linear-gradient(135deg, #c87b65 0%, #b05f49 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px -4px rgba(191, 109, 87, 0.48);
+}
+
+.studio-btn-soft {
+  background-color: var(--studio-surface-3);
+  color: var(--studio-text);
+  border: 1px solid var(--studio-border);
+  transition: all 0.2s ease;
+}
+
+.studio-btn-soft:hover {
+  background-color: #ece1d4;
+  border-color: var(--studio-border-strong);
+}
+
+/* ==========================================================================
+   TEMAS DE INVITACIÓN Y PALETAS DE CERA DERRETIDA (CÁLIDAS Y DELICADAS)
+   ========================================================================== */
+
+/* 1. Editorial Marfil & Oro Viejo */
+.inv-theme-editorial {
+  --inv-bg: #faf6ef;
+  --inv-surface: #ffffff;
+  --inv-text: #362c28;
+  --inv-muted: #786b62;
+  --inv-primary: #a67b4e;
+  --inv-primary-light: rgba(166, 123, 78, 0.11);
+  --inv-accent: #cca768;
+  --inv-border: rgba(166, 123, 78, 0.22);
+
+  /* Lacre Bronce / Oro Antiguo */
+  --wax-highlight: #ebd096;
+  --wax-base: #b88443;
+  --wax-mid: #8f6026;
+  --wax-dark: #633f12;
+  --wax-deep: #402607;
+  --wax-engraved: #382004;
+}
+
+/* 2. Rosa Empolvado & Blush Romántico */
+.inv-theme-romantic {
+  --inv-bg: #fff8f8;
+  --inv-surface: #ffffff;
+  --inv-text: #3f282e;
+  --inv-muted: #825f69;
+  --inv-primary: #be5b72;
+  --inv-primary-light: rgba(190, 91, 114, 0.11);
+  --inv-accent: #dfa0b0;
+  --inv-border: rgba(190, 91, 114, 0.2);
+
+  /* Lacre Rosa Borgoña / Peonía */
+  --wax-highlight: #f095a8;
+  --wax-base: #c24660;
+  --wax-mid: #992b42;
+  --wax-dark: #6b1729;
+  --wax-deep: #470a17;
+  --wax-engraved: #3d0612;
+}
+
+/* 3. Boho Salvia & Lino Natural */
+.inv-theme-boho {
+  --inv-bg: #f5f7f2;
+  --inv-surface: #ffffff;
+  --inv-text: #28332a;
+  --inv-muted: #5d6e60;
+  --inv-primary: #577a60;
+  --inv-primary-light: rgba(87, 122, 96, 0.12);
+  --inv-accent: #88a890;
+  --inv-border: rgba(87, 122, 96, 0.22);
+
+  /* Lacre Verde Eucalipto / Salvia */
+  --wax-highlight: #9dc0a4;
+  --wax-base: #608568;
+  --wax-mid: #46664d;
+  --wax-dark: #2e4733;
+  --wax-deep: #1b2e1f;
+  --wax-engraved: #16261a;
+}
+
+/* 4. Lavanda & Malva Soirée (Delicado y Soñador) */
+.inv-theme-neon {
+  --inv-bg: #fcf8ff;
+  --inv-surface: #ffffff;
+  --inv-text: #362840;
+  --inv-muted: #766285;
+  --inv-primary: #8f5da3;
+  --inv-primary-light: rgba(143, 93, 163, 0.11);
+  --inv-accent: #c490d1;
+  --inv-border: rgba(143, 93, 163, 0.22);
+
+  /* Lacre Amatista Suave / Malva Real */
+  --wax-highlight: #d8a4eb;
+  --wax-base: #9b59b6;
+  --wax-mid: #783c91;
+  --wax-dark: #542269;
+  --wax-deep: #371147;
+  --wax-engraved: #2e0c3d;
+}
+
+/* 5. Gala Champagne & Perla Imperial */
+.inv-theme-royal {
+  --inv-bg: #fbf8f3;
+  --inv-surface: #ffffff;
+  --inv-text: #282c37;
+  --inv-muted: #646a7a;
+  --inv-primary: #b3873b;
+  --inv-primary-light: rgba(179, 135, 59, 0.12);
+  --inv-accent: #d9b166;
+  --inv-border: rgba(179, 135, 59, 0.25);
+
+  /* Lacre Coral Rubí Tradicional */
+  --wax-highlight: #f27979;
+  --wax-base: #c23838;
+  --wax-mid: #962121;
+  --wax-dark: #691010;
+  --wax-deep: #450606;
+  --wax-engraved: #3b0303;
+}
+
+/* 6. Durazno & Sol Pastel (Infantil / Festivo Cálido) */
+.inv-theme-kids {
+  --inv-bg: #fffdf7;
+  --inv-surface: #ffffff;
+  --inv-text: #362c28;
+  --inv-muted: #786860;
+  --inv-primary: #df7356;
+  --inv-primary-light: rgba(223, 115, 86, 0.13);
+  --inv-accent: #52a8a0;
+  --inv-border: rgba(223, 115, 86, 0.24);
+
+  /* Lacre Terracota / Damasco Cálido */
+  --wax-highlight: #fca67e;
+  --wax-base: #de6535;
+  --wax-mid: #b3481e;
+  --wax-dark: #802e0e;
+  --wax-deep: #541b05;
+  --wax-engraved: #471502;
+}
+
+/* 7. Total Black — Negro Diamante & Carbono */
+.inv-theme-carbon {
+  --inv-bg: #09090b;
+  --inv-surface: #131317;
+  --inv-text: #f4f4f6;
+  --inv-muted: #a1a1aa;
+  --inv-primary: #e4e4e7;
+  --inv-on-primary: #09090b;
+  --inv-primary-light: rgba(228, 228, 231, 0.1);
+  --inv-accent: #d4d4d8;
+  --inv-border: rgba(255, 255, 255, 0.14);
+
+  /* Lacre Obsidiana / Diamante Negro con Grabado Platino */
+  --wax-highlight: #575861;
+  --wax-base: #26272c;
+  --wax-mid: #17181c;
+  --wax-dark: #0c0c0f;
+  --wax-deep: #040406;
+  --wax-engraved: #e5e5ea;
+}
+
+.phone-frame.inv-theme-carbon {
+  border-color: #1f1f24;
+  box-shadow:
+    0 0 0 1.5px #383842,
+    0 22px 48px -12px rgba(0, 0, 0, 0.55),
+    0 4px 14px -4px rgba(0, 0, 0, 0.35);
+}
+
+.phone-frame.inv-theme-carbon .phone-notch {
+  background: #18181c;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.inv-theme-carbon .envelope-overlay::before {
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.07) 0%, transparent 65%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, transparent 48%, rgba(255, 255, 255, 0.03) 50%, transparent 52%),
+    linear-gradient(225deg, rgba(255, 255, 255, 0.04) 0%, transparent 48%, rgba(255, 255, 255, 0.03) 50%, transparent 52%);
+}
+
+.inv-theme-carbon .wax-seal-wrapper {
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 16px rgba(255, 255, 255, 0.07));
+}
+
+.inv-theme-carbon .inv-card {
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+}
+
+.inv-theme-carbon .inv-btn-primary {
+  box-shadow: 0 6px 22px -5px rgba(255, 255, 255, 0.22);
+}
+
+.inv-theme-carbon .inv-btn-outline {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--inv-primary);
+  border-color: rgba(228, 228, 231, 0.45);
+}
+
+.inv-theme-carbon .inv-btn-outline:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--inv-primary);
+}
+
+.inv-theme-carbon .guest-gallery-card {
+  background-color: #1c1c22;
+}
+
+/* ==========================================================================
+   CONTENEDOR DE LA INVITACIÓN & MARCO DE DISPOSITIVO PERLADO ADAPTATIVO
+   ========================================================================== */
+
+.invitation-viewport {
+  background-color: var(--inv-bg);
+  color: var(--inv-text);
+  font-family: var(--inv-font-body);
+  position: relative;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+.invitation-title-font {
+  font-family: var(--inv-font-title);
+}
+
+.invitation-heading {
+  font-family: var(--inv-font-heading);
+}
+
+/* Marco de celular estilo Perla / Champagne 100% adaptable sin recortes */
+.phone-frame {
+  width: 368px;
+  max-width: 100%;
+  height: 100%;
+  max-height: min(740px, calc(100vh - 132px));
+  border-radius: 42px;
+  border: 9px solid #efe7dc;
+  box-shadow:
+    0 0 0 1.5px #d8c8b6,
+    0 20px 44px -12px rgba(102, 76, 54, 0.2),
+    0 4px 14px -4px rgba(102, 76, 54, 0.08);
+  overflow: hidden;
+  position: relative;
+  background-color: var(--inv-bg);
+  color: var(--inv-text);
+  transition: width 0.3s ease, height 0.3s ease, border-radius 0.3s ease;
+}
+
+.phone-frame.desktop-frame {
+  width: 100%;
+  max-width: 900px;
+  height: 100%;
+  max-height: min(800px, calc(100vh - 132px));
+  border-radius: 24px;
+  border-width: 7px;
+}
+
+.phone-notch {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 19px;
+  background: #e5dbd0;
+  border: 1px solid rgba(180, 155, 130, 0.35);
+  border-radius: 999px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 10px;
+  pointer-events: none;
+}
+
+.phone-notch::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #b89f88 0%, #8c7662 75%);
+}
+
+.desktop-frame .phone-notch {
+  display: none;
+}
+
+/* ==========================================================================
+   SOBRE DE PAPEL ARTESANAL Y SELLO DE CERA DERRETIDA 3D (Wax Seal)
+   ========================================================================== */
+
+.envelope-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  background-color: var(--inv-bg);
+  color: var(--inv-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+  overflow: hidden;
+  transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.envelope-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.65) 0%, transparent 70%),
+    linear-gradient(135deg, rgba(168, 130, 95, 0.06) 0%, transparent 48%, rgba(120, 85, 55, 0.06) 50%, transparent 52%),
+    linear-gradient(225deg, rgba(168, 130, 95, 0.06) 0%, transparent 48%, rgba(120, 85, 55, 0.06) 50%, transparent 52%);
+  pointer-events: none;
+}
+
+.envelope-overlay.opened {
+  opacity: 0;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+.hidden {
+  display: none;
+}
+
+.envelope-inner {
+  max-width: 20rem;
+  width: 100%;
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+#envBadge {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  opacity: 0.75;
+  font-weight: 600;
+}
+
+#envTitle {
+  font-size: 3.25rem;
+  line-height: 1.18;
+  padding: 0 0.5rem;
+  margin: 0;
+  font-weight: 400;
+  color: var(--inv-primary);
+}
+
+.envelope-seal-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.375rem 0;
+  text-align: center;
+}
+
+#waxSealSvgContainer {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#waxSealSvgContainer svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  margin: 0 auto;
+}
+
+.env-caption {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.7;
+  margin-top: 0.5rem;
+  letter-spacing: 0.025em;
+  font-weight: 500;
+}
+
+#invitationScrollArea {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+.wax-seal-wrapper {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+  filter: drop-shadow(0 12px 18px rgba(90, 55, 30, 0.28)) drop-shadow(0 4px 6px rgba(90, 55, 30, 0.18));
+}
+
+.wax-seal-wrapper:hover {
+  transform: scale(1.05) rotate(-1.5deg);
+  filter: drop-shadow(0 16px 22px rgba(90, 55, 30, 0.34)) drop-shadow(0 5px 8px rgba(90, 55, 30, 0.22));
+}
+
+.wax-seal-wrapper:active {
+  transform: scale(0.98);
+}
+
+/* ==========================================================================
+   COMPONENTES DE LA INVITACIÓN (ESTILO PAPELERÍA FINA)
+   ========================================================================== */
+
+.inv-card {
+  background: var(--inv-surface);
+  border: 1px solid var(--inv-border);
+  border-radius: 24px;
+  padding: 1.4rem;
+  box-shadow: 0 10px 30px -12px rgba(95, 68, 45, 0.08);
+}
+
+.inv-btn-primary {
+  background: var(--inv-primary);
+  color: var(--inv-on-primary, #ffffff);
+  border-radius: 9999px;
+  padding: 0.72rem 1.45rem;
+  font-weight: 600;
+  font-size: 0.84rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 6px 18px -5px var(--inv-primary);
+  text-decoration: none;
+}
+
+.inv-btn-primary:hover {
+  transform: translateY(-1.5px);
+  opacity: 0.95;
+}
+
+.inv-btn-outline {
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--inv-primary);
+  border: 1.5px solid var(--inv-primary);
+  border-radius: 9999px;
+  padding: 0.62rem 1.3rem;
+  font-weight: 600;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+  text-decoration: none;
+}
+
+.inv-btn-outline:hover {
+  background: var(--inv-primary-light);
+  transform: translateY(-1px);
+}
+
+.countdown-box {
+  background: var(--inv-bg);
+  border: 1px solid var(--inv-border);
+  border-radius: 16px;
+  padding: 0.65rem 0.4rem;
+  min-width: 62px;
+  text-align: center;
+  box-shadow: 0 4px 12px -4px rgba(95, 68, 45, 0.05);
+}
+
+/* Selector de punto focal interactivo para fotos */
+.focal-picker-container {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  cursor: crosshair;
+  user-select: none;
+  border: 2px solid var(--studio-border);
+  box-shadow: 0 4px 14px -4px rgba(100, 75, 55, 0.1);
+}
+
+.focal-reticle {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--studio-accent), 0 4px 12px rgba(0,0,0,0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: left 0.1s ease, top 0.1s ease;
+}
+
+.focal-reticle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  background: var(--studio-accent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Línea de tiempo (Itinerario) */
+.timeline-line {
+  position: relative;
+}
+.timeline-line::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 19px;
+  width: 2px;
+  background: var(--inv-border);
+}
+
+/* Contenedor QR nítido y 100% centrado */
+.qr-render-box {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.qr-render-box canvas,
+.qr-render-box img {
+  display: block !important;
+  margin: auto !important;
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Modo invitado pantalla completa */
+body.guest-standalone-mode .studio-chrome,
+body.guest-locked-mode .studio-chrome,
+body.guest-locked-mode #exitStandaloneBanner,
+body.guest-locked-mode #panelEditor,
+body.guest-locked-mode #panelGuests,
+body.guest-locked-mode #panelShare,
+body.guest-standalone-mode .phone-notch,
+body.guest-locked-mode .phone-notch {
+  display: none !important;
+}
+body.guest-standalone-mode #mobileBottomNav,
+body.guest-locked-mode #mobileBottomNav {
+  display: none !important;
+}
+body.guest-standalone-mode #panelPreview {
+  height: 100vh !important;
+  padding: 0 !important;
+  background: var(--inv-bg) !important;
+}
+body.guest-standalone-mode .phone-frame {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100vh !important;
+  max-height: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Ajustes responsive para pantallas medianas y móviles */
+@media (max-width: 1023px) {
+  .phone-frame {
+    width: 100%;
+    max-width: 440px;
+    height: calc(100vh - 165px);
+    max-height: none;
+    border-radius: 24px;
+    border-width: 5px;
+  }
+  .phone-notch {
+    display: none;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 1024px) {
+  .wax-seal-wrapper {
+    width: 132px;
+    height: 132px;
+  }
+}
+
+
+/* ==========================================================================
+   CSS CRÍTICO DEL MODO INVITADO (pinta correcto en 0ms, antes de Tailwind)
+   ========================================================================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#rsvpModal.hidden,
+#qrPassModal.hidden,
+#calendarModal.hidden,
+#galleryLightbox.hidden,
+#exitStandaloneBanner.hidden,
+#envGuestGreeting.hidden {
+  display: none !important;
+}
+
+.guest-hero-section {
+  position: relative;
+  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: center;
+  padding: 1.5rem 1.5rem 3rem;
+  overflow: hidden;
+  background-color: #3b2a22;
+}
+
+.guest-hero-section > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.guest-hero-section > div {
+  position: absolute;
+  inset: 0;
+}
+
+.guest-hero-section > div.relative {
+  position: relative;
+  inset: auto;
+  z-index: 10;
+  max-width: 28rem;
+  margin: 0 auto;
+  color: #fffdf9;
+}
+
+.guest-content-wrap {
+  padding: 1.5rem 1rem;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.guest-content-wrap > * + * {
+  margin-top: 1.25rem;
+}
+
+.guest-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.guest-gallery-card {
+  aspect-ratio: 4 / 3;
+  border-radius: 1rem;
+  overflow: hidden;
+  background-color: #f4ede4;
+  position: relative;
+  cursor: zoom-in;
+  border: 1px solid var(--inv-border);
+}
+
+.guest-gallery-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.guest-lazy-img {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.guest-lazy-img[data-loaded="1"] {
+  opacity: 1;
+}
+
+.countdown-box + .countdown-box {
+  margin-left: 0;
+}
