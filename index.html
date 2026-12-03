@@ -716,6 +716,9 @@
             <button onclick="app.openRsvpModal()" class="px-3 py-2 rounded-xl bg-[#e9f5ee] hover:bg-[#daf0e3] text-[#3f7a5e] border border-[#c5e3d2] text-xs font-semibold flex items-center gap-1.5 transition">
               <i data-lucide="check-circle-2" class="w-4 h-4"></i> Cargar RSVP
             </button>
+            <button type="button" id="btnSyncCloudRsvp" onclick="app.syncCloudRsvpsNow()" class="px-3 py-2 rounded-xl bg-[#eef4fb] hover:bg-[#dfeaf8] text-[#325b88] border border-[#c8dcf2] text-xs font-semibold flex items-center gap-1.5 transition" title="Buscar confirmaciones enviadas desde GitHub Pages">
+              ☁️ Sincronizar Web
+            </button>
             <button onclick="app.exportGuestCSV()" class="px-3 py-2 rounded-xl bg-[#fbf3e6] hover:bg-[#f5e7cf] text-[#9c6d32] border border-[#ebd7b7] text-xs font-semibold flex items-center gap-1.5 transition">
               <i data-lucide="download" class="w-4 h-4"></i> Descargar Excel (.CSV)
             </button>
@@ -1147,8 +1150,8 @@
         </div>
 
         <div class="pt-1">
-          <button type="submit" class="w-full py-3 rounded-2xl studio-btn-primary font-bold text-sm shadow-md transition">
-            ✨ Confirmar Asistencia y Ver mi Pase QR
+          <button type="submit" id="btnSubmitRsvpForm" class="w-full py-3 rounded-2xl studio-btn-primary font-bold text-sm shadow-md transition">
+            ✅ Confirmar mi Asistencia
           </button>
         </div>
       </form>
@@ -1234,9 +1237,10 @@
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
       <div class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#e9f5ee] text-[#3b7559] border border-[#c5e3d2]">
-        ✓ Pase Personal Confirmado
+        ✓ Asistencia Registrada en Lista
       </div>
       <h3 class="text-2xl font-bold text-[#3b302b]" style="font-family: 'Cormorant Garamond', serif;" id="passEventTitle">Valentina</h3>
+      <p class="text-[11px] text-[#3b7559] font-semibold leading-snug">¡Listo! Tu confirmación y menús ya quedaron guardados automáticamente.</p>
       <div class="bg-[#faf6f0] border border-[#e8dfd3] rounded-2xl p-3 space-y-1">
         <div class="text-sm font-bold text-[#3b302b]" id="passGuestName">Familia García</div>
         <div class="text-xs text-[#6e5f55] font-medium" id="passGuestDetails">4 Lugares • Mesa 1</div>
@@ -1246,8 +1250,8 @@
       <p class="text-[11px] text-[#7d6e65]">Escaneable con cualquier cámara de celular para verificar el pase o abrir la invitación:</p>
 
       <div class="space-y-2 pt-1">
-        <button id="btnSendRsvpToHostWa" onclick="app.sendRsvpConfirmationToHost()" class="w-full py-2.5 rounded-xl bg-[#4d8b6e] hover:bg-[#3f785d] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
-          <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar Confirmación por WhatsApp
+        <button type="button" onclick="document.getElementById('qrPassModal').classList.add('hidden')" class="w-full py-2.5 rounded-xl studio-btn-primary text-xs font-bold flex items-center justify-center gap-1.5">
+          ✓ Listo, volver a la invitación
         </button>
         <div class="grid grid-cols-2 gap-2">
           <button onclick="app.downloadPassQrImage()" class="py-2 px-2.5 rounded-xl bg-[#fbf3e6] hover:bg-[#f4e3c6] text-[#8c5e24] border border-[#e6cda5] text-[11px] font-bold flex items-center justify-center gap-1">
@@ -1257,6 +1261,9 @@
             <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-[#c87a65]"></i> Agendar
           </button>
         </div>
+        <button id="btnSendRsvpToHostWa" type="button" onclick="app.sendRsvpConfirmationToHost()" class="w-full py-2 rounded-xl studio-btn-soft text-[11px] font-medium opacity-85 flex items-center justify-center gap-1.5 transition">
+          💬 Enviar copia opcional por WhatsApp
+        </button>
       </div>
     </div>
   </div>

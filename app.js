@@ -540,6 +540,7 @@ class InvitaStudioApp {
       this.renderGuestsDashboard();
       this.updateShareSection();
       this.fetchGithubStatus();
+      this.syncCloudRsvpsNow(true);
     }
     this.renderInvitation();
     this.startCountdownTimer();
@@ -2602,7 +2603,54 @@ class InvitaStudioApp {
     }
   }
 
-  submitRsvpForm(event) {
+  async submitCloudRsvp(guestRecord) {
+    const cloudKey = this.state && this.state.cloudSyncKey;
+    if (!cloudKey || !guestRecord || !guestRecord.name) return false;
+    const baseUrl = `https://textdb.dev/api/data/${cloudKey}`;
+    try {
+      let doc = { updatedAt: 0, clearedAt: 0, rsvps: [] };
+      try {
+        const getRes = await this.fetchWithTimeout(`${baseUrl}?t=${Date.now()}`, { cache: 'no-store' }, 6000);
+        if (getRes && getRes.ok) {
+          const txt = await getRes.text();
+          if (txt && txt.trim()) {
+            const parsed = JSON.parse(txt);
+            if (parsed && typeof parsed === 'object') doc = parsed;
+          }
+        }
+      } catch (e) {}
+
+      const list = Array.isArray(doc.rsvps) ? doc.rsvps : [];
+      const lowerName = guestRecord.name.trim().toLowerCase();
+      const idx = list.findIndex(
+        x => x && ((guestRecord.id && x.id === guestRecord.id) || (x.name && x.name.toLowerCase() === lowerName))
+      );
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], ...guestRecord };
+      } else {
+        list.unshift(guestRecord);
+      }
+      const nextDoc = {
+        updatedAt: Date.now(),
+        clearedAt: Number(doc.clearedAt || 0),
+        rsvps: list
+      };
+      const postRes = await this.fetchWithTimeout(
+        baseUrl,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(nextDoc)
+        },
+        7000
+      );
+      return Boolean(postRes && postRes.ok);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async submitRsvpForm(event) {
     event.preventDefault();
     const gid = document.getElementById('rsvpGuestId').value;
     const name = document.getElementById('rsvpName').value.trim();
@@ -2622,6 +2670,7 @@ class InvitaStudioApp {
     }
 
     const attendeesDietCopy = status === 'confirmed' ? JSON.parse(JSON.stringify(this.tempAttendeesDiet)) : [];
+    const nowTs = Date.now();
 
     if (guestRecord) {
       guestRecord.name = name;
@@ -2633,10 +2682,11 @@ class InvitaStudioApp {
       guestRecord.phone = phone || guestRecord.phone;
       guestRecord.song = song || guestRecord.song;
       guestRecord.message = message;
+      guestRecord.submittedAt = nowTs;
       guestRecord.updatedAt = 'Recién';
     } else {
       guestRecord = {
-        id: 'g_' + Date.now(),
+        id: 'g_' + nowTs,
         name,
         status,
         maxPasses: Math.max(1, adults + kids),
@@ -2647,26 +2697,47 @@ class InvitaStudioApp {
         song,
         message,
         table: 'Por asignar',
+        submittedAt: nowTs,
         updatedAt: 'Recién'
       };
       this.guests.unshift(guestRecord);
     }
 
     this.lastActivePassGuestId = guestRecord.id;
-    if (this.isStaticPagesMode) {
-      try {
-        localStorage.setItem(`invitaStudio_myRsvp_${window.location.pathname}`, JSON.stringify(guestRecord));
-      } catch (e) {}
-    } else if (this.isGuestLinkMode) {
-      try {
-        localStorage.setItem(`invitaStudio_myRsvp_${window.location.pathname}`, JSON.stringify(guestRecord));
-      } catch (e) {}
-      this.submitGuestRsvpToServer(guestRecord);
-    } else {
-      this.saveToStorage(true);
-      this.populatePreviewGuestSelector();
-      this.renderGuestsDashboard();
+    const submitBtn = document.getElementById('btnSubmitRsvpForm');
+    const prevBtnText = submitBtn ? submitBtn.textContent : '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ Guardando confirmación...';
     }
+
+    let cloudOk = true;
+    try {
+      if (this.isStaticPagesMode) {
+        try {
+          localStorage.setItem(`invitaStudio_myRsvp_${window.location.pathname}`, JSON.stringify(guestRecord));
+        } catch (e) {}
+        cloudOk = await this.submitCloudRsvp(guestRecord);
+      } else if (this.isGuestLinkMode) {
+        try {
+          localStorage.setItem(`invitaStudio_myRsvp_${window.location.pathname}`, JSON.stringify(guestRecord));
+        } catch (e) {}
+        await this.submitGuestRsvpToServer(guestRecord);
+        if (this.state && this.state.cloudSyncKey) {
+          this.submitCloudRsvp(guestRecord);
+        }
+      } else {
+        this.saveToStorage(true);
+        this.populatePreviewGuestSelector();
+        this.renderGuestsDashboard();
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = prevBtnText || '✅ Confirmar mi Asistencia';
+      }
+    }
+
     this.closeRsvpModal();
 
     if (status === 'confirmed') {
@@ -2679,21 +2750,17 @@ class InvitaStudioApp {
         });
       }
       this.showGuestQrPass(guestRecord.id);
-      this.showToast(`🎉 ¡Asistencia y menús de ${name} registrados!`);
+      this.showToast(
+        cloudOk
+          ? '✅ ¡Confirmación registrada en la lista!'
+          : '⚠️ Guardado en tu celular (sin conexión nube momentánea)'
+      );
     } else {
-      if (this.isStaticPagesMode && this.state.organizerWhatsapp) {
-        const hostPhone = this.formatWhatsappPhone(this.state.organizerWhatsapp);
-        const decMsg =
-          `💌 *RESPUESTA DE ASISTENCIA — ${this.state.title}*\n\n` +
-          `👤 *Invitado/Familia:* ${name}\n` +
-          `❌ *Estado:* No podremos asistir` +
-          (message ? `\n💬 *Mensaje:* "${message}"` : '');
-        const waUrl = hostPhone
-          ? `https://wa.me/${hostPhone}?text=${encodeURIComponent(decMsg)}`
-          : `https://wa.me/?text=${encodeURIComponent(decMsg)}`;
-        window.open(waUrl, '_blank');
-      }
-      this.showToast(`Respuesta de ${name} guardada. ¡Gracias por avisarnos!`);
+      this.showToast(
+        cloudOk
+          ? '✓ Respuesta registrada en la lista. ¡Muchas gracias por avisarnos!'
+          : '✓ Respuesta guardada en tu celular. ¡Gracias por avisarnos!'
+      );
     }
   }
 
@@ -2993,24 +3060,123 @@ class InvitaStudioApp {
     }
   }
 
-  deleteGuest(guestId) {
+  async deleteGuest(guestId) {
+    const target = this.guests.find(x => x.id === guestId);
     this.guests = this.guests.filter(x => x.id !== guestId);
-    this.saveToStorage(true);
+    const now = Date.now();
+    this.lastServerTimestamp = now;
+    try {
+      localStorage.setItem('invitaStudio_guests_v2', JSON.stringify(this.guests));
+      localStorage.setItem('invitaStudio_updatedAt_v2', String(now));
+    } catch (e) {}
     this.populatePreviewGuestSelector();
     this.renderGuestsDashboard();
     this.showToast('Invitado quitado de la lista');
+
+    try {
+      const res = await this.fetchWithTimeout(
+        `${this.apiBaseUrl}/api/guests/delete`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: guestId, name: target ? target.name : '' })
+        },
+        6000
+      );
+      if (res && res.ok) {
+        const data = await res.json();
+        if (data && data.updatedAt) {
+          this.lastServerTimestamp = data.updatedAt;
+          try {
+            localStorage.setItem('invitaStudio_updatedAt_v2', String(data.updatedAt));
+          } catch (e) {}
+        }
+      }
+    } catch (e) {}
   }
 
-  clearAllGuests() {
+  async clearAllGuests() {
     if (!this.guests.length) return;
     if (!confirm('¿Querés vaciar toda la lista de invitados actual para empezar tu lista desde cero?')) return;
     this.guests = [];
     this.simulatedGuestId = '';
-    this.saveToStorage(true);
+    const now = Date.now();
+    this.lastServerTimestamp = now;
+    try {
+      localStorage.setItem('invitaStudio_guests_v2', JSON.stringify([]));
+      localStorage.setItem('invitaStudio_updatedAt_v2', String(now));
+    } catch (e) {}
     this.populatePreviewGuestSelector();
     this.renderGuestsDashboard();
     this.renderInvitation();
     this.showToast('🧹 Lista de invitados limpia y lista para tus pases');
+
+    try {
+      const res = await this.fetchWithTimeout(
+        `${this.apiBaseUrl}/api/guests/clear`,
+        { method: 'POST' },
+        8000
+      );
+      if (res && res.ok) {
+        const data = await res.json();
+        if (data && data.updatedAt) {
+          this.lastServerTimestamp = data.updatedAt;
+          try {
+            localStorage.setItem('invitaStudio_updatedAt_v2', String(data.updatedAt));
+          } catch (e) {}
+        }
+      }
+    } catch (e) {}
+  }
+
+  async syncCloudRsvpsNow(silent = false) {
+    if (this.isGuestLinkMode || this.isStaticPagesMode) return;
+    const btn = !silent ? document.getElementById('btnSyncCloudRsvp') : null;
+    const prevText = btn ? btn.textContent : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ Sincronizando...';
+    }
+    try {
+      const res = await this.fetchWithTimeout(
+        `${this.apiBaseUrl}/api/guests/sync-cloud`,
+        { method: 'POST' },
+        8000
+      );
+      if (res && res.ok) {
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.guests)) {
+          this.guests = data.guests.map(g => this.normalizeGuestRecord(g));
+          if (data.updatedAt) {
+            this.lastServerTimestamp = data.updatedAt;
+            try {
+              localStorage.setItem('invitaStudio_guests_v2', JSON.stringify(this.guests));
+              localStorage.setItem('invitaStudio_updatedAt_v2', String(data.updatedAt));
+            } catch (e) {}
+          }
+          this.populatePreviewGuestSelector();
+          this.renderGuestsDashboard();
+          if (!silent) {
+            this.showToast(
+              data.imported > 0
+                ? `🎉 ¡${data.imported} confirmación(es) sincronizada(s) desde la web!`
+                : '☁️ Lista al día con la web'
+            );
+          }
+        }
+      } else if (!silent) {
+        this.showToast('No se pudo sincronizar con la nube en este momento', 'error');
+      }
+    } catch (e) {
+      if (!silent) {
+        this.showToast('No se pudo conectar con el servidor local para sincronizar', 'error');
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = prevText || '☁️ Sincronizar Web';
+      }
+    }
   }
 
   openNewGuestModal() {

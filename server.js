@@ -193,6 +193,7 @@ try {
   if (fs.existsSync(STATE_FILE)) {
     cachedData = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
     warmMediaStore(cachedData && cachedData.state);
+    ensureActiveCloudSyncKey();
   }
 } catch (err) {
   console.warn('No se pudo leer event-state.json inicial:', err.message);
@@ -294,7 +295,8 @@ function parseGithubOriginUrl(url) {
 }
 
 function loadGithubConfigSync() {
-  let cfg = { username: '', repo: 'invitaciones' };
+  let cfg = { username: '', repo: 'invitaciones', syncSecret: '' };
+  let changed = false;
   try {
     if (fs.existsSync(GH_CONFIG_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(GH_CONFIG_FILE, 'utf8'));
@@ -303,7 +305,15 @@ function loadGithubConfigSync() {
       }
     }
   } catch (e) {}
-  if (!cfg.repo) cfg.repo = 'invitaciones';
+  if (!cfg.repo) {
+    cfg.repo = 'invitaciones';
+    changed = true;
+  }
+  if (!cfg.syncSecret) {
+    cfg.syncSecret = crypto.randomBytes(16).toString('hex');
+    changed = true;
+  }
+  if (changed) saveGithubConfigSync(cfg);
   return cfg;
 }
 
@@ -311,10 +321,176 @@ function saveGithubConfigSync(cfg) {
   try {
     fs.writeFileSync(
       GH_CONFIG_FILE,
-      JSON.stringify({ username: cfg.username || '', repo: cfg.repo || 'invitaciones' }, null, 2),
+      JSON.stringify(
+        {
+          username: cfg.username || '',
+          repo: cfg.repo || 'invitaciones',
+          syncSecret: cfg.syncSecret || ''
+        },
+        null,
+        2
+      ),
       'utf8'
     );
   } catch (e) {}
+}
+
+let cloudSyncInFlight = false;
+
+function computeCloudSyncKey(rawSlug, syncSecret) {
+  const clean = slugifyText(rawSlug || 'evento');
+  const secret = syncSecret || 'invitastudio-default';
+  const hex = crypto.createHash('sha1').update(`invitastudio-rsvp-v1:${secret}:${clean}`).digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+function ensureActiveCloudSyncKey() {
+  const cfg = loadGithubConfigSync();
+  if (!cachedData || typeof cachedData !== 'object') return '';
+  if (!cachedData.state || typeof cachedData.state !== 'object') cachedData.state = {};
+  const slug = slugifyText(cachedData.state.eventSlug || cachedData.state.title || 'evento');
+  const expectedKey = computeCloudSyncKey(slug, cfg.syncSecret);
+  if (cachedData.state.cloudSyncKey !== expectedKey) {
+    cachedData.state.cloudSyncKey = expectedKey;
+  }
+  return expectedKey;
+}
+
+function fetchCloudRsvpDoc(cloudKey) {
+  return new Promise(resolve => {
+    if (!cloudKey) return resolve({ updatedAt: 0, clearedAt: 0, rsvps: [] });
+    const req = https.get(`https://textdb.dev/api/data/${cloudKey}?t=${Date.now()}`, { timeout: 6000 }, res => {
+      let raw = '';
+      res.on('data', chunk => {
+        raw += chunk;
+      });
+      res.on('end', () => {
+        if (res.statusCode < 200 || res.statusCode >= 300 || !raw.trim()) {
+          resolve({ updatedAt: 0, clearedAt: 0, rsvps: [] });
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          resolve(parsed && typeof parsed === 'object' ? parsed : { updatedAt: 0, clearedAt: 0, rsvps: [] });
+        } catch (e) {
+          resolve({ updatedAt: 0, clearedAt: 0, rsvps: [] });
+        }
+      });
+    });
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => resolve({ updatedAt: 0, clearedAt: 0, rsvps: [] }));
+  });
+}
+
+function pushCloudRsvpDoc(cloudKey, docObj) {
+  return new Promise(resolve => {
+    if (!cloudKey) return resolve(false);
+    try {
+      const payload = Buffer.from(JSON.stringify(docObj), 'utf8');
+      const req = https.request(
+        {
+          hostname: 'textdb.dev',
+          path: `/api/data/${cloudKey}`,
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain',
+            'Content-Length': payload.length
+          },
+          timeout: 6000
+        },
+        res => {
+          res.resume();
+          res.on('end', () => resolve(res.statusCode >= 200 && res.statusCode < 300));
+        }
+      );
+      req.on('timeout', () => req.destroy());
+      req.on('error', () => resolve(false));
+      req.write(payload);
+      req.end();
+    } catch (e) {
+      resolve(false);
+    }
+  });
+}
+
+async function syncCloudRsvpsOnce() {
+  const cloudKey = ensureActiveCloudSyncKey();
+  if (!cloudKey || cloudSyncInFlight) return { imported: 0 };
+  cloudSyncInFlight = true;
+  try {
+    const remote = await fetchCloudRsvpDoc(cloudKey);
+    if (!remote || !Array.isArray(remote.rsvps) || !remote.rsvps.length) {
+      return { imported: 0 };
+    }
+    const localClearedAt = Number(cachedData.clearedAt || 0);
+    const deletedMap =
+      cachedData.deletedRsvps && typeof cachedData.deletedRsvps === 'object' ? cachedData.deletedRsvps : {};
+    if (!Array.isArray(cachedData.guests)) cachedData.guests = [];
+    const demoIds = new Set(['g1', 'g2', 'g3', 'g4', 'g5', 'g6']);
+    let imported = 0;
+
+    for (const g of remote.rsvps) {
+      if (!g || typeof g !== 'object' || demoIds.has(g.id)) continue;
+      const guestName = String(g.name || '').trim();
+      if (!guestName) continue;
+      const lowerName = guestName.toLowerCase();
+      const subAt = Number(g.submittedAt || remote.updatedAt || 0);
+      const delTime = Math.max(Number(deletedMap[g.id] || 0), Number(deletedMap[`name:${lowerName}`] || 0));
+      if (subAt <= localClearedAt || subAt <= delTime) continue;
+
+      const existingIdx = cachedData.guests.findIndex(
+        x => x && ((g.id && x.id === g.id) || (x.name && x.name.toLowerCase() === lowerName))
+      );
+      if (existingIdx >= 0) {
+        const existing = cachedData.guests[existingIdx];
+        if (subAt > Number(existing.submittedAt || 0)) {
+          cachedData.guests[existingIdx] = {
+            ...existing,
+            name: guestName,
+            status: g.status || existing.status || 'confirmed',
+            maxPasses: g.maxPasses || existing.maxPasses || 1,
+            adults: Number(g.adults ?? existing.adults ?? 0),
+            kids: Number(g.kids ?? existing.kids ?? 0),
+            attendeesDiet: Array.isArray(g.attendeesDiet) ? g.attendeesDiet : existing.attendeesDiet || [],
+            phone: g.phone || existing.phone || '',
+            song: g.song || existing.song || '',
+            message: g.message ?? '',
+            table: existing.table || g.table || 'Por asignar',
+            submittedAt: subAt,
+            updatedAt: 'Recién (Web)'
+          };
+          imported++;
+        }
+      } else {
+        cachedData.guests.unshift({
+          id: g.id || `g_${Date.now()}`,
+          name: guestName,
+          status: g.status || 'confirmed',
+          maxPasses: g.maxPasses || Math.max(1, Number(g.adults || 0) + Number(g.kids || 0)),
+          adults: Number(g.adults ?? 0),
+          kids: Number(g.kids ?? 0),
+          attendeesDiet: Array.isArray(g.attendeesDiet) ? g.attendeesDiet : [],
+          phone: g.phone || '',
+          song: g.song || '',
+          message: g.message || '',
+          table: g.table || 'Por asignar',
+          submittedAt: subAt,
+          updatedAt: 'Recién (Web)'
+        });
+        imported++;
+      }
+    }
+
+    if (imported > 0) {
+      cachedData.updatedAt = Date.now();
+      saveStateToDiskAsync();
+    }
+    return { imported };
+  } catch (e) {
+    return { imported: 0, error: e.message };
+  } finally {
+    cloudSyncInFlight = false;
+  }
 }
 
 async function resolveGithubStatusInfo() {
@@ -965,6 +1141,8 @@ function buildStaticPagesEvent(rawSlug, rawState, ghConfig) {
   const cleanUser = username.replace(/^@/, '').trim();
   const publicUrl = cleanUser ? `https://${cleanUser.toLowerCase()}.github.io/${repo}/${cleanSlug}/` : '';
   staticState.githubPagesUrl = publicUrl;
+  const cfgFull = loadGithubConfigSync();
+  staticState.cloudSyncKey = computeCloudSyncKey(cleanSlug, cfgFull.syncSecret);
 
   const htmlTemplate = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   const injectedData = {
@@ -986,6 +1164,7 @@ function buildStaticPagesEvent(rawSlug, rawState, ghConfig) {
     dateDisplay: rawState && rawState.dateDisplay ? rawState.dateDisplay : '',
     theme: rawState && rawState.theme ? rawState.theme : 'romantic',
     publicUrl,
+    cloudSyncKey: staticState.cloudSyncKey,
     updatedAt: Date.now()
   };
   fs.writeFileSync(path.join(eventDir, 'meta.json'), JSON.stringify(meta, null, 2), 'utf8');
@@ -1250,15 +1429,18 @@ const server = http.createServer((req, res) => {
             song: guest.song || existing.song || '',
             message: guest.message ?? '',
             table: existing.table || guest.table || 'Por asignar',
+            submittedAt: Number(guest.submittedAt || existing.submittedAt || Date.now()),
             updatedAt: 'Recién'
           };
           cachedData.guests[existingIdx] = savedRecord;
         } else {
+          const nowTs = Date.now();
           savedRecord = {
             ...guest,
-            id: guest.id || 'g_' + Date.now(),
+            id: guest.id || 'g_' + nowTs,
             name: guestName,
             table: guest.table || 'Por asignar',
+            submittedAt: Number(guest.submittedAt || nowTs),
             updatedAt: 'Recién'
           };
           cachedData.guests.unshift(savedRecord);
@@ -1275,6 +1457,119 @@ const server = http.createServer((req, res) => {
       } catch (e) {
         sendCompressed(req, res, 400, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: e.message }));
       }
+    });
+    return;
+  }
+
+  // Endpoint 3A-2: Sincronizar manualmente confirmaciones enviadas desde GitHub Pages
+  if (pathname === '/api/guests/sync-cloud' && req.method === 'POST') {
+    syncCloudRsvpsOnce()
+      .then(result => {
+        sendCompressed(
+          req,
+          res,
+          200,
+          'application/json; charset=utf-8',
+          JSON.stringify({
+            ok: true,
+            imported: (result && result.imported) || 0,
+            guests: Array.isArray(cachedData.guests) ? cachedData.guests : [],
+            updatedAt: cachedData.updatedAt || 0
+          })
+        );
+      })
+      .catch(err => {
+        sendCompressed(
+          req,
+          res,
+          500,
+          'application/json; charset=utf-8',
+          JSON.stringify({ ok: false, error: err.message })
+        );
+      });
+    return;
+  }
+
+  // Endpoint 3A-3: Borrar un invitado y evitar que reaparezca desde la nube
+  if (pathname === '/api/guests/delete' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => {
+      body += chunk;
+      if (body.length > 64 * 1024) req.destroy();
+    });
+    req.on('end', () => {
+      try {
+        const incoming = body ? JSON.parse(body) : {};
+        const targetId = String(incoming.id || '').trim();
+        const targetName = String(incoming.name || '').trim();
+        const lowerName = targetName.toLowerCase();
+        const now = Date.now();
+        if (!Array.isArray(cachedData.guests)) cachedData.guests = [];
+        cachedData.guests = cachedData.guests.filter(g => {
+          if (!g) return false;
+          if (targetId && g.id === targetId) return false;
+          if (!targetId && lowerName && g.name && g.name.toLowerCase() === lowerName) return false;
+          return true;
+        });
+        if (!cachedData.deletedRsvps || typeof cachedData.deletedRsvps !== 'object') {
+          cachedData.deletedRsvps = {};
+        }
+        if (targetId) cachedData.deletedRsvps[targetId] = now;
+        if (lowerName) cachedData.deletedRsvps[`name:${lowerName}`] = now;
+        cachedData.updatedAt = now;
+        saveStateToDiskAsync();
+
+        const cloudKey = ensureActiveCloudSyncKey();
+        if (cloudKey) {
+          fetchCloudRsvpDoc(cloudKey).then(doc => {
+            if (doc && Array.isArray(doc.rsvps)) {
+              const filtered = doc.rsvps.filter(g => {
+                if (!g) return false;
+                if (targetId && g.id === targetId) return false;
+                if (lowerName && g.name && String(g.name).trim().toLowerCase() === lowerName) return false;
+                return true;
+              });
+              pushCloudRsvpDoc(cloudKey, {
+                updatedAt: now,
+                clearedAt: Number(doc.clearedAt || 0),
+                rsvps: filtered
+              });
+            }
+          });
+        }
+
+        sendCompressed(
+          req,
+          res,
+          200,
+          'application/json; charset=utf-8',
+          JSON.stringify({ ok: true, guests: cachedData.guests, updatedAt: cachedData.updatedAt })
+        );
+      } catch (e) {
+        sendCompressed(req, res, 400, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: e.message }));
+      }
+    });
+    return;
+  }
+
+  // Endpoint 3A-4: Vaciar lista de invitados y limpiar también la nube de esta fiesta
+  if (pathname === '/api/guests/clear' && req.method === 'POST') {
+    const now = Date.now();
+    cachedData.guests = [];
+    cachedData.clearedAt = now;
+    cachedData.deletedRsvps = {};
+    cachedData.updatedAt = now;
+    saveStateToDiskAsync();
+
+    const cloudKey = ensureActiveCloudSyncKey();
+    pushCloudRsvpDoc(cloudKey, { updatedAt: now, clearedAt: now, rsvps: [] }).finally(() => {
+      sendCompressed(
+        req,
+        res,
+        200,
+        'application/json; charset=utf-8',
+        JSON.stringify({ ok: true, guests: [], updatedAt: cachedData.updatedAt })
+      );
     });
     return;
   }
@@ -1337,6 +1632,10 @@ const server = http.createServer((req, res) => {
               }
             }
           }
+          incoming.state.cloudSyncKey = computeCloudSyncKey(
+            incoming.state.eventSlug || incoming.state.title,
+            loadGithubConfigSync().syncSecret
+          );
           cachedData.state = incoming.state;
           mediaCache.clear();
           warmMediaStore(cachedData.state);
@@ -1538,7 +1837,7 @@ const server = http.createServer((req, res) => {
           return;
         }
 
-        const cfg = { username, repo };
+        const cfg = { ...prevCfg, username, repo };
         saveGithubConfigSync(cfg);
 
         const activeState = cachedData && cachedData.state ? cachedData.state : {};
@@ -2133,4 +2432,6 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  Estudio Local:          http://localhost:${PORT}/`);
   console.log(`============================================================`);
   startPublicHttpsTunnel();
+  setTimeout(() => syncCloudRsvpsOnce(), 2000);
+  setInterval(() => syncCloudRsvpsOnce(), 7000);
 });
