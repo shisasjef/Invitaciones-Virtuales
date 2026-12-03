@@ -196,6 +196,17 @@ function slugifyText(str) {
   );
 }
 
+function sanitizeRepoName(str) {
+  const cleaned = String(str || '')
+    .trim()
+    .replace(/^\/+|\/+$/g, '')
+    .replace(/\.git$/i, '')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 100);
+  return cleaned || 'invitaciones';
+}
+
 function findGitBinary() {
   const candidates = [
     'C:\\Program Files\\Git\\cmd\\git.exe',
@@ -260,7 +271,7 @@ function runGit(args, timeoutMs = 25000) {
 function parseGithubOriginUrl(url) {
   const m = String(url || '')
     .trim()
-    .match(/github\.com[:/]([^/\s]+)\/([^/.\s]+?)(?:\.git)?$/i);
+    .match(/github\.com[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?$/i);
   return m ? { username: m[1], repo: m[2] } : null;
 }
 
@@ -794,7 +805,7 @@ function buildGuestHtmlDocument(htmlTemplate, rawState, activeGuest, injectedDat
 function buildStaticPagesEvent(rawSlug, rawState, ghConfig) {
   const cleanSlug = slugifyText(rawSlug || (rawState && rawState.title) || 'evento');
   const username = String((ghConfig && ghConfig.username) || '').trim();
-  const repo = String((ghConfig && ghConfig.repo) || 'invitaciones').trim() || 'invitaciones';
+  const repo = sanitizeRepoName((ghConfig && ghConfig.repo) || 'invitaciones');
 
   fs.mkdirSync(DOCS_DIR, { recursive: true });
   fs.writeFileSync(path.join(DOCS_DIR, '.nojekyll'), '', 'utf8');
@@ -853,7 +864,7 @@ function buildStaticPagesEvent(rawSlug, rawState, ghConfig) {
   }
 
   const cleanUser = username.replace(/^@/, '').trim();
-  const publicUrl = cleanUser ? `https://${cleanUser}.github.io/${repo}/${cleanSlug}/` : '';
+  const publicUrl = cleanUser ? `https://${cleanUser.toLowerCase()}.github.io/${repo}/${cleanSlug}/` : '';
   staticState.githubPagesUrl = publicUrl;
 
   const htmlTemplate = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
@@ -1193,7 +1204,7 @@ const server = http.createServer((req, res) => {
         const incoming = body ? JSON.parse(body) : {};
         const prevCfg = loadGithubConfigSync();
         const username = String(incoming.username ?? prevCfg.username ?? '').replace(/^@/, '').trim();
-        const repo = slugifyText(incoming.repo ?? prevCfg.repo ?? 'invitaciones');
+        const repo = sanitizeRepoName(incoming.repo ?? prevCfg.repo ?? 'invitaciones');
         const slugInput = incoming.slug || (cachedData.state && (cachedData.state.eventSlug || cachedData.state.title)) || 'evento';
 
         if (!username) {

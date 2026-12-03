@@ -3547,6 +3547,17 @@ class InvitaStudioApp {
     );
   }
 
+  sanitizeGithubRepoName(str) {
+    const cleaned = String(str || '')
+      .trim()
+      .replace(/^\/+|\/+$/g, '')
+      .replace(/\.git$/i, '')
+      .replace(/[^A-Za-z0-9._-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 100);
+    return cleaned || 'invitaciones';
+  }
+
   async fetchGithubStatus() {
     if (this.isGuestLinkMode || this.isStaticPagesMode) return;
     try {
@@ -3572,10 +3583,18 @@ class InvitaStudioApp {
     const statusBadge = document.getElementById('ghPublishStatusBadge');
     const guideBox = document.getElementById('ghPublishGuideBox');
 
-    if (userInp && !userInp.value && this.githubStatus.username) {
+    if (
+      userInp &&
+      this.githubStatus.username &&
+      (!userInp.value || (this.githubStatus.hasOriginRemote && document.activeElement !== userInp))
+    ) {
       userInp.value = this.githubStatus.username;
     }
-    if (repoInp && !repoInp.value && this.githubStatus.repo) {
+    if (
+      repoInp &&
+      this.githubStatus.repo &&
+      (!repoInp.value || (this.githubStatus.hasOriginRemote && document.activeElement !== repoInp))
+    ) {
       repoInp.value = this.githubStatus.repo;
     }
     if (slugInp) {
@@ -3623,10 +3642,10 @@ class InvitaStudioApp {
 
   updateGithubPreviewUrl() {
     const user = (document.getElementById('ghUsernameInput')?.value || this.githubStatus.username || '').replace(/^@/, '').trim();
-    const repo = this.slugifyEventTitle(document.getElementById('ghRepoInput')?.value || this.githubStatus.repo || 'invitaciones');
+    const repo = this.sanitizeGithubRepoName(document.getElementById('ghRepoInput')?.value || this.githubStatus.repo || 'invitaciones');
     const slug = this.slugifyEventTitle(document.getElementById('ghEventSlugInput')?.value || this.state.eventSlug || this.state.title);
     const previewEl = document.getElementById('ghComputedUrlPreview');
-    const fullUrl = user ? `https://${user}.github.io/${repo}/${slug}/` : `https://tu-usuario.github.io/${repo}/${slug}/`;
+    const fullUrl = user ? `https://${user.toLowerCase()}.github.io/${repo}/${slug}/` : `https://tu-usuario.github.io/${repo}/${slug}/`;
     if (previewEl) {
       previewEl.textContent = fullUrl;
     }
@@ -3636,7 +3655,7 @@ class InvitaStudioApp {
   async publishToGithubPages() {
     const btn = document.getElementById('btnPublishGithub');
     const username = (document.getElementById('ghUsernameInput')?.value || '').replace(/^@/, '').trim();
-    const repo = (document.getElementById('ghRepoInput')?.value || 'invitaciones').trim();
+    const repo = this.sanitizeGithubRepoName(document.getElementById('ghRepoInput')?.value || this.githubStatus.repo || 'invitaciones');
     const slug = this.slugifyEventTitle(document.getElementById('ghEventSlugInput')?.value || this.state.eventSlug || this.state.title);
 
     if (!username) {
