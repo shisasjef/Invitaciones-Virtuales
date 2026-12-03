@@ -384,6 +384,7 @@ class InvitaStudioApp {
     this.isStaticPagesMode = Boolean(window.__STATIC_PAGES_MODE__);
     this.isGuestLinkMode = Boolean(
       this.isStaticPagesMode ||
+      window.__GUEST_PATH_MODE__ ||
       urlParams.get('mode') === 'guest' ||
       urlParams.get('gid') ||
       urlParams.get('guest')
@@ -3312,12 +3313,15 @@ class InvitaStudioApp {
   }
 
   getGeneralShareUrl(forceLan = false) {
+    if (!forceLan && this.customShareUrl && this.customShareUrl.trim().startsWith('http')) {
+      return this.customShareUrl.trim();
+    }
     const base = this.getRealNetworkBaseUrl(forceLan);
     if (/\.github\.io\//i.test(base) || /\/docs\//i.test(base)) {
       return base;
     }
-    const sep = base.includes('?') ? '&' : '?';
-    return `${base}${sep}mode=guest`;
+    const slug = this.slugifyEventTitle(this.state.eventSlug || this.state.title);
+    return `${base.replace(/\/+$/, '')}/${slug}`;
   }
 
   getGuestPersonalizedUrl(guest) {
@@ -3528,7 +3532,7 @@ class InvitaStudioApp {
     const g = this.guests.find(x => x.id === guestId);
     if (!g) return;
     const url = this.getGuestPersonalizedUrl(g);
-    const msg = `✨ ¡Hola *${g.name}*! Con mucha alegría te compartimos tu invitación especial para *${this.state.title}* (${this.state.dateDisplay}).\n\n🎟️ Hemos reservado *${g.maxPasses} ${g.maxPasses === 1 ? 'lugar' : 'lugares'}* para ustedes.\nTocá el siguiente enlace para abrir el sobre y confirmar asistencia:\n${url}`;
+    const msg = `✨ ¡Hola *${g.name}*! Con mucha alegría te compartimos tu invitación especial para *${this.state.title}* (${this.state.dateDisplay}).\n\n🎟️ Hemos reservado *${g.maxPasses} ${g.maxPasses === 1 ? 'lugar' : 'lugares'}* para ustedes.\n\n💌 *RECIBÍ TU INVITACIÓN EXCLUSIVA AQUÍ:*\n👉 ${url}`;
     const phoneClean = this.formatWhatsappPhone(g.phone);
     const waUrl = phoneClean
       ? `https://wa.me/${phoneClean}?text=${encodeURIComponent(msg)}`
@@ -3592,8 +3596,8 @@ class InvitaStudioApp {
       }
     }
 
-    document.getElementById('waPreviewTitle').textContent = `✨ ${s.badge} — ${s.title}`;
-    document.getElementById('waPreviewText').textContent = `${s.subtitle} Te esperamos el ${s.dateDisplay} en ${s.partyName}. Abrí tu invitación interactiva aquí: ${shareUrl}`;
+    document.getElementById('waPreviewTitle').textContent = `💌 RECIBÍ TU INVITACIÓN — ${s.badge} • ${s.title}`;
+    document.getElementById('waPreviewText').textContent = `${s.dateDisplay} • ${s.partyName} — 💌 RECIBÍ TU INVITACIÓN AQUÍ: 👉 ${shareUrl}`;
 
     document.getElementById('qrCardBadge').textContent = s.badge;
     document.getElementById('qrCardTitle').textContent = s.title;
@@ -3637,13 +3641,23 @@ class InvitaStudioApp {
       const res = await this.fetchWithTimeout(`${this.apiBaseUrl}/api/github/status`, {}, 5000);
       if (res && res.ok) {
         const data = await res.json();
+        const published = Array.isArray(data.publishedEvents) ? data.publishedEvents : [];
         this.githubStatus = {
           username: data.username || this.githubStatus.username || 'shisasjef',
           repo: data.repo || this.githubStatus.repo || 'invitaciones',
-          publishedEvents: Array.isArray(data.publishedEvents) ? data.publishedEvents : [],
+          publishedEvents: published,
           hasOriginRemote: Boolean(data.hasOriginRemote),
           hasDesktopApp: Boolean(data.hasDesktopApp)
         };
+        if (!this.state.githubPagesUrl && published.length) {
+          const targetSlug = this.slugifyEventTitle(this.state.eventSlug || this.state.title);
+          const matched = published.find(ev => ev && ev.slug === targetSlug && ev.publicUrl);
+          if (matched) {
+            this.state.githubPagesUrl = matched.publicUrl;
+            this.updateShareSection();
+            return;
+          }
+        }
         this.syncGithubInputsFromStatus();
       }
     } catch (e) {}
@@ -3916,8 +3930,320 @@ class InvitaStudioApp {
 
   sendGeneralWhatsapp() {
     const shareUrl = document.getElementById('shareGeneralUrlInput')?.value || this.getGeneralShareUrl();
-    const msg = `✨ *${this.state.badge} — ${this.state.title}*\n\n${this.state.subtitle}\n📅 ${this.state.dateDisplay}\n📍 ${this.state.partyName}\n\nAbrí el sobre de tu invitación y confirmá asistencia acá:\n${shareUrl}`;
+    const s = this.state;
+    const msg = `✨ *${s.badge} — ${s.title}*\n${s.subtitle ? s.subtitle + '\n' : ''}📅 ${s.dateDisplay}\n📍 ${s.partyName}\n\n💌 *RECIBÍ TU INVITACIÓN AQUÍ:*\n👉 ${shareUrl}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  async shortenCurrentShareUrl() {
+    const btn = document.getElementById('btnShortenShareUrl');
+    const prevCustom = this.customShareUrl;
+    if (this.customShareUrl && /(is\.gd|tinyurl\.com)\//i.test(this.customShareUrl)) {
+      this.customShareUrl = '';
+    }
+    const rawUrl = this.getGeneralShareUrl(false);
+    this.customShareUrl = prevCustom;
+
+    if (!rawUrl || !rawUrl.startsWith('http')) {
+      this.showToast('No hay una URL pública activa para acortar', 'error');
+      return;
+    }
+
+    const prevText = btn ? btn.textContent : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳...';
+    }
+    try {
+      const res = await this.fetchWithTimeout(
+        `${this.apiBaseUrl}/api/shorten`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: rawUrl })
+        },
+        10000
+      );
+      const data = await res.json();
+      if (!res.ok || !data.ok || !data.shortUrl) {
+        this.showToast((data && data.error) || 'Publicá en GitHub Pages o usá un enlace público para acortarlo', 'error');
+        return;
+      }
+      this.customShareUrl = data.shortUrl;
+      this.updateShareSection();
+      this.copyToClipboard(data.shortUrl, `🔗 Link corto copiado: ${data.shortUrl}`);
+    } catch (e) {
+      this.showToast('No se pudo conectar con el servidor para acortar', 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = prevText || '✨ Acortar';
+      }
+    }
+  }
+
+  async downloadClickablePdfInvite() {
+    const targetUrl = (document.getElementById('shareGeneralUrlInput')?.value || this.getGeneralShareUrl() || '').trim();
+    if (!targetUrl || !targetUrl.startsWith('http')) {
+      this.showToast('Necesitás un enlace HTTP válido para incrustar en la tarjeta PDF', 'error');
+      return;
+    }
+
+    const s = this.state || {};
+    const isCarbon = s.theme === 'carbon';
+    const pal = isCarbon
+      ? {
+          bg: '#09090b',
+          cardBg: '#141418',
+          border: '#52525b',
+          badgeBg: '#27272a',
+          badgeText: '#e4e4e7',
+          title: '#ffffff',
+          body: '#d4d4d8',
+          btnBg: '#e4e4e7',
+          btnText: '#09090b',
+          muted: '#a1a1aa'
+        }
+      : {
+          bg: '#faf6f0',
+          cardBg: '#fffdf9',
+          border: '#d8c3ae',
+          badgeBg: '#f4e7de',
+          badgeText: '#b56752',
+          title: '#3b302b',
+          body: '#6e5f55',
+          btnBg: '#b56752',
+          btnText: '#ffffff',
+          muted: '#8c7b70'
+        };
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 1200;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, 800, 1200);
+
+    // Tarjeta interior con marco doble
+    ctx.fillStyle = pal.cardBg;
+    ctx.fillRect(36, 36, 728, 1128);
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(36, 36, 728, 1128);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(50, 50, 700, 1100);
+
+    // Cargar portada opcional sin fallar por CORS o timeout
+    let coverImg = null;
+    if (s.coverImage) {
+      try {
+        const src = this.getDisplayImageUrl ? this.getDisplayImageUrl(s.coverImage) : s.coverImage;
+        coverImg = await new Promise(resolve => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          const t = setTimeout(() => resolve(null), 2500);
+          img.onload = () => {
+            clearTimeout(t);
+            resolve(img);
+          };
+          img.onerror = () => {
+            clearTimeout(t);
+            resolve(null);
+          };
+          img.src = src;
+        });
+      } catch (e) {
+        coverImg = null;
+      }
+    }
+
+    const cx = 400;
+    const cy = 285;
+    const radius = 155;
+    if (coverImg && coverImg.naturalWidth > 0) {
+      try {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        const scale = Math.max((radius * 2) / coverImg.naturalWidth, (radius * 2) / coverImg.naturalHeight);
+        const dw = coverImg.naturalWidth * scale;
+        const dh = coverImg.naturalHeight * scale;
+        const fx = Number(s.focalX ?? 50) / 100;
+        const fy = Number(s.focalY ?? 35) / 100;
+        const dx = cx - radius - (dw - radius * 2) * fx;
+        const dy = cy - radius - (dh - radius * 2) * fy;
+        ctx.drawImage(coverImg, dx, dy, dw, dh);
+        ctx.restore();
+      } catch (e) {
+        coverImg = null;
+      }
+    }
+    if (!coverImg) {
+      ctx.save();
+      ctx.fillStyle = pal.badgeBg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 115, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.badgeText;
+      ctx.font = 'bold 74px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText((s.sealInitials || 'I').slice(0, 3), cx, cy + 4);
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, coverImg ? radius + 4 : 119, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Badge
+    const badgeText = String(s.badge || 'INVITACIÓN ESPECIAL').toUpperCase();
+    ctx.font = 'bold 20px sans-serif';
+    const bw = Math.min(540, ctx.measureText(badgeText).width + 64);
+    ctx.fillStyle = pal.badgeBg;
+    ctx.beginPath();
+    ctx.roundRect(cx - bw / 2, 480, bw, 46, 23);
+    ctx.fill();
+    ctx.fillStyle = pal.badgeText;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeText, cx, 504);
+
+    // Título con ajuste de líneas
+    ctx.fillStyle = pal.title;
+    ctx.font = 'bold 58px Georgia, serif';
+    const titleWords = String(s.title || 'Mi Evento').split(/\s+/);
+    const titleLines = [];
+    let curLine = '';
+    for (const w of titleWords) {
+      const test = curLine ? `${curLine} ${w}` : w;
+      if (ctx.measureText(test).width <= 620) {
+        curLine = test;
+      } else {
+        if (curLine) titleLines.push(curLine);
+        curLine = w;
+      }
+    }
+    if (curLine) titleLines.push(curLine);
+    let ty = 605;
+    for (const line of titleLines.slice(0, 2)) {
+      ctx.fillText(line, cx, ty);
+      ty += 66;
+    }
+
+    // Fecha y lugar
+    ctx.fillStyle = pal.body;
+    ctx.font = '600 26px sans-serif';
+    ctx.fillText(`📅 ${s.dateDisplay || ''}`.trim(), cx, 760);
+    ctx.font = '500 24px sans-serif';
+    ctx.fillText(`📍 ${s.partyName || ''}`.trim().slice(0, 48), cx, 808);
+
+    // Botón principal clickeable
+    ctx.fillStyle = pal.btnBg;
+    ctx.beginPath();
+    ctx.roundRect(110, 885, 580, 96, 48);
+    ctx.fill();
+    ctx.fillStyle = pal.btnText;
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('💌 RECIBÍ TU INVITACIÓN', cx, 935);
+
+    ctx.fillStyle = pal.badgeText;
+    ctx.font = 'bold 17px sans-serif';
+    ctx.fillText('TOCÁ AQUÍ PARA ABRIR EL SOBRE Y CONFIRMAR', cx, 1028);
+
+    ctx.fillStyle = pal.muted;
+    ctx.font = '15px sans-serif';
+    ctx.fillText('Invitación interactiva privada • Hacé clic en la tarjeta para abrirla', cx, 1110);
+
+    // Convertir canvas a JPEG y armar PDF 1.4 con /Subtype /Link sobre toda la página
+    let jpegDataUrl = '';
+    try {
+      jpegDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    } catch (e) {
+      this.showToast('No se pudo exportar la imagen de la tarjeta PDF', 'error');
+      return;
+    }
+    const b64 = jpegDataUrl.split(',')[1];
+    const binStr = atob(b64);
+    const jpegBytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) {
+      jpegBytes[i] = binStr.charCodeAt(i);
+    }
+
+    const safePdfUri = targetUrl
+      .replace(/[\r\n\t\x00-\x1f]/g, '')
+      .replace(/\\/g, '\\\\')
+      .replace(/\(/g, '\\(')
+      .replace(/\)/g, '\\)');
+
+    const enc = new TextEncoder();
+    const parts = [];
+    let byteLen = 0;
+    const pushBytes = arr => {
+      parts.push(arr);
+      byteLen += arr.length;
+    };
+    const pushText = str => pushBytes(enc.encode(str));
+
+    // Cabecera PDF 1.4 + marca binaria
+    pushBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a, 0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+
+    const offsets = [0];
+    const startObj = num => {
+      offsets[num] = byteLen;
+      pushText(`${num} 0 obj\n`);
+    };
+
+    startObj(1);
+    pushText('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+    startObj(2);
+    pushText('<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+    startObj(3);
+    pushText(
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 600] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R /Annots [6 0 R] >>\nendobj\n'
+    );
+
+    startObj(4);
+    pushText(
+      `<< /Type /XObject /Subtype /Image /Width 800 /Height 1200 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`
+    );
+    pushBytes(jpegBytes);
+    pushText('\nendstream\nendobj\n');
+
+    const streamContent = 'q\n400 0 0 600 0 0 cm\n/Im0 Do\nQ\n';
+    startObj(5);
+    pushText(`<< /Length ${streamContent.length} >>\nstream\n${streamContent}endstream\nendobj\n`);
+
+    startObj(6);
+    pushText(
+      `<< /Type /Annot /Subtype /Link /Rect [0 0 400 600] /Border [0 0 0] /A << /Type /Action /S /URI /URI (${safePdfUri}) >> >>\nendobj\n`
+    );
+
+    const xrefOffset = byteLen;
+    pushText('xref\n0 7\n0000000000 65535 f \n');
+    for (let i = 1; i <= 6; i++) {
+      pushText(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+    }
+    pushText(`trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+
+    const pdfBlob = new Blob(parts, { type: 'application/pdf' });
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    const link = document.createElement('a');
+    const slug = this.slugifyEventTitle(s.eventSlug || s.title);
+    link.href = blobUrl;
+    link.download = `Invitacion_${slug}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+    this.showToast('💌 Tarjeta PDF clickeable descargada (sin link visible)');
   }
 
   downloadQrImage() {

@@ -8,6 +8,7 @@
  */
 
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -753,7 +754,7 @@ function buildServerInvitationHtml(s, activeGuest = null) {
 }
 
 function buildGuestHtmlDocument(htmlTemplate, rawState, activeGuest, injectedData, options = {}) {
-  const { isStaticPages = false } = options;
+  const { isStaticPages = false, publicBaseUrl = '' } = options;
   let html = String(htmlTemplate || '');
   const s = rawState || {
     theme: 'romantic',
@@ -763,6 +764,52 @@ function buildGuestHtmlDocument(htmlTemplate, rawState, activeGuest, injectedDat
     sealInitials: 'V',
     title: 'Valentina'
   };
+
+  const inviteHeadline = activeGuest && activeGuest.name
+    ? `💌 RECIBÍ TU INVITACIÓN — ${activeGuest.name}`
+    : `💌 RECIBÍ TU INVITACIÓN — ${[s.badge, s.title].filter(Boolean).join(' • ')}`;
+  const ogDesc = [
+    activeGuest && activeGuest.name ? [s.badge, s.title].filter(Boolean).join(' • ') : '',
+    s.dateDisplay ? `📅 ${s.dateDisplay}` : '',
+    s.partyName ? `📍 ${s.partyName}` : '',
+    'Tocá aquí para abrir el sobre y confirmar asistencia ✨'
+  ]
+    .filter(Boolean)
+    .join(' • ');
+
+  let ogImageUrl = '';
+  const cov = String(s.coverImage || '').trim();
+  if (cov.startsWith('http')) {
+    ogImageUrl = cov;
+  } else if (publicBaseUrl && cov.startsWith('./')) {
+    ogImageUrl = `${publicBaseUrl.replace(/\/+$/, '')}/${cov.slice(2)}`;
+  } else if (publicBaseUrl && cov.startsWith('/')) {
+    try {
+      ogImageUrl = `${new URL(publicBaseUrl).origin}${cov}`;
+    } catch (e) {}
+  }
+
+  const ogTags = [
+    `<title>${escapeHtml(inviteHeadline)}</title>`,
+    `<meta name="description" content="${escapeHtml(ogDesc)}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="💌 RECIBÍ TU INVITACIÓN" />`,
+    `<meta property="og:title" content="${escapeHtml(inviteHeadline)}" />`,
+    `<meta property="og:description" content="${escapeHtml(ogDesc)}" />`,
+    publicBaseUrl ? `<meta property="og:url" content="${escapeHtml(publicBaseUrl)}" />` : '',
+    ogImageUrl ? `<meta property="og:image" content="${escapeHtml(ogImageUrl)}" />` : '',
+    `<meta name="twitter:card" content="${ogImageUrl ? 'summary_large_image' : 'summary'}" />`,
+    `<meta name="twitter:title" content="${escapeHtml(inviteHeadline)}" />`,
+    `<meta name="twitter:description" content="${escapeHtml(ogDesc)}" />`,
+    ogImageUrl ? `<meta name="twitter:image" content="${escapeHtml(ogImageUrl)}" />` : ''
+  ]
+    .filter(Boolean)
+    .join('\n  ');
+
+  html = html.replace(
+    '<title>InvitaStudio Pro — Atelier de Invitaciones Virtuales, Catering & Gestión RSVP</title>',
+    ogTags
+  );
 
   const activeFontName = s.titleFont || 'Great Vibes';
   const activeFontFamily = FONT_FAMILIES[activeFontName] || "'Great Vibes', cursive";
@@ -839,10 +886,10 @@ function buildGuestHtmlDocument(htmlTemplate, rawState, activeGuest, injectedDat
   html = html.replace(/<div id="bulkImportModal"[\s\S]*?(?=<!--\s*={10,}\s*MODAL 4:)/, '');
 
   const safeJson = JSON.stringify(injectedData).replace(/<\//g, '<\\/');
-  const flagsPrefix = isStaticPages ? 'window.__STATIC_PAGES_MODE__ = true; ' : '';
+  const flagsPrefix = isStaticPages ? 'window.__STATIC_PAGES_MODE__ = true; ' : 'window.__GUEST_PATH_MODE__ = true; ';
   const appScriptTag = isStaticPages
     ? '<script defer src="../assets/app.js"></script>'
-    : '<script defer src="app.js"></script>';
+    : '<script defer src="/app.js"></script>';
   const scriptBlock = `<script>${flagsPrefix}window.__INITIAL_SERVER_DATA__ = ${safeJson};</script>\n  ${appScriptTag}`;
 
   if (html.includes('<script defer src="app.js"></script>')) {
@@ -927,7 +974,8 @@ function buildStaticPagesEvent(rawSlug, rawState, ghConfig) {
   };
 
   const guestHtml = buildGuestHtmlDocument(htmlTemplate, staticState, null, injectedData, {
-    isStaticPages: true
+    isStaticPages: true,
+    publicBaseUrl: publicUrl
   });
   fs.writeFileSync(path.join(eventDir, 'index.html'), guestHtml, 'utf8');
 
@@ -1272,6 +1320,23 @@ const server = http.createServer((req, res) => {
               return item;
             });
           }
+          if (!incoming.state.githubPagesUrl) {
+            const nextSlug = slugifyText(incoming.state.eventSlug || incoming.state.title);
+            const prevSlug = cachedData.state
+              ? slugifyText(cachedData.state.eventSlug || cachedData.state.title)
+              : nextSlug;
+            const metaPath = path.join(DOCS_DIR, nextSlug, 'meta.json');
+            if (prevSlug === nextSlug && fs.existsSync(metaPath)) {
+              if (cachedData.state && cachedData.state.githubPagesUrl) {
+                incoming.state.githubPagesUrl = cachedData.state.githubPagesUrl;
+              } else {
+                try {
+                  const m = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+                  if (m && m.publicUrl) incoming.state.githubPagesUrl = m.publicUrl;
+                } catch (e) {}
+              }
+            }
+          }
           cachedData.state = incoming.state;
           mediaCache.clear();
           warmMediaStore(cachedData.state);
@@ -1307,6 +1372,117 @@ const server = http.createServer((req, res) => {
         );
       } catch (e) {
         sendCompressed(req, res, 400, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: e.message }));
+      }
+    });
+    return;
+  }
+
+  // Endpoint 3B: Acortador de enlace público (is.gd / TinyURL) para compartir en WhatsApp
+  if (pathname === '/api/shorten' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => {
+      body += chunk;
+      if (body.length > 64 * 1024) req.destroy();
+    });
+    req.on('end', async () => {
+      const httpsGetText = (endpointUrl, timeoutMs = 6000) =>
+        new Promise((resolve, reject) => {
+          const r = https.get(endpointUrl, { timeout: timeoutMs }, resp => {
+            let out = '';
+            resp.on('data', d => {
+              out += d;
+            });
+            resp.on('end', () => {
+              if (resp.statusCode >= 200 && resp.statusCode < 300) {
+                resolve(out.trim());
+              } else {
+                reject(new Error(`HTTP ${resp.statusCode}`));
+              }
+            });
+          });
+          r.on('timeout', () => r.destroy(new Error('Tiempo de espera agotado')));
+          r.on('error', reject);
+        });
+
+      try {
+        const incoming = body ? JSON.parse(body) : {};
+        const targetUrl = String((incoming && incoming.url) || '').trim();
+        let parsedTarget;
+        try {
+          parsedTarget = new URL(targetUrl);
+        } catch (e) {
+          parsedTarget = null;
+        }
+        const host = parsedTarget ? parsedTarget.hostname.toLowerCase() : '';
+        const isPrivate =
+          !parsedTarget ||
+          !['http:', 'https:'].includes(parsedTarget.protocol) ||
+          host === 'localhost' ||
+          host === '127.0.0.1' ||
+          host === '0.0.0.0' ||
+          host.startsWith('192.168.') ||
+          host.startsWith('10.') ||
+          /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+
+        if (isPrivate) {
+          sendCompressed(
+            req,
+            res,
+            400,
+            'application/json; charset=utf-8',
+            JSON.stringify({
+              ok: false,
+              error: 'Publicá en GitHub Pages o usá un enlace público para acortarlo'
+            })
+          );
+          return;
+        }
+
+        let shortUrl = '';
+        try {
+          const res1 = await httpsGetText(
+            `https://is.gd/create.php?format=simple&url=${encodeURIComponent(targetUrl)}`,
+            6000
+          );
+          if (/^https?:\/\//i.test(res1)) shortUrl = res1;
+        } catch (e) {}
+
+        if (!shortUrl) {
+          try {
+            const res2 = await httpsGetText(
+              `https://tinyurl.com/api-create.php?url=${encodeURIComponent(targetUrl)}`,
+              6000
+            );
+            if (/^https?:\/\//i.test(res2)) shortUrl = res2;
+          } catch (e) {}
+        }
+
+        if (!shortUrl) {
+          sendCompressed(
+            req,
+            res,
+            502,
+            'application/json; charset=utf-8',
+            JSON.stringify({ ok: false, error: 'No se pudo acortar el enlace en este momento' })
+          );
+          return;
+        }
+
+        sendCompressed(
+          req,
+          res,
+          200,
+          'application/json; charset=utf-8',
+          JSON.stringify({ ok: true, shortUrl })
+        );
+      } catch (e) {
+        sendCompressed(
+          req,
+          res,
+          400,
+          'application/json; charset=utf-8',
+          JSON.stringify({ ok: false, error: e.message })
+        );
       }
     });
     return;
@@ -1591,7 +1767,12 @@ const server = http.createServer((req, res) => {
   }
 
   // Servir archivos estáticos de la aplicación
-  let safePath = pathname === '/' ? '/index.html' : pathname;
+  const cleanTrimmedPath = pathname.replace(/\/+$/, '');
+  const isCleanGuestRoute =
+    cleanTrimmedPath.length > 1 &&
+    /^\/[a-z0-9-]+$/i.test(cleanTrimmedPath) &&
+    !fs.existsSync(path.join(ROOT_DIR, cleanTrimmedPath));
+  let safePath = pathname === '/' || isCleanGuestRoute ? '/index.html' : pathname;
   const filePath = path.join(ROOT_DIR, safePath);
 
   if (!filePath.startsWith(ROOT_DIR)) {
@@ -1603,6 +1784,7 @@ const server = http.createServer((req, res) => {
   const serveHtmlWithInitialData = htmlBuffer => {
     const rawHtml = htmlBuffer.toString('utf8');
     const isGuestReq = Boolean(
+      isCleanGuestRoute ||
       parsedUrl.searchParams.get('mode') === 'guest' ||
       parsedUrl.searchParams.get('gid') ||
       parsedUrl.searchParams.get('guest')
@@ -1634,8 +1816,12 @@ const server = http.createServer((req, res) => {
           { id: '', name: guestNameParam, maxPasses: maxParam || 2, table: tblParam };
       }
 
+      const publicBaseUrl = publicTunnelUrl
+        ? `${publicTunnelUrl.replace(/\/+$/, '')}${pathname}`
+        : `http://${req.headers.host || 'localhost:8080'}${pathname}`;
       const guestHtml = buildGuestHtmlDocument(rawHtml, s, activeGuest, payloadToInject, {
-        isStaticPages: false
+        isStaticPages: false,
+        publicBaseUrl
       });
       sendCompressed(req, res, 200, 'text/html; charset=utf-8', guestHtml, 'no-store, no-cache, must-revalidate');
       return;

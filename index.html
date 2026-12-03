@@ -913,25 +913,34 @@
               Compartí este enlace general en grupos de WhatsApp o enviá <strong>Pases Personalizados con Cupo</strong> desde la pestaña <em>Invitados & Menús</em>.
             </p>
 
-            <div class="flex gap-2">
+            <div class="flex flex-wrap sm:flex-nowrap gap-2">
               <input type="text" id="shareGeneralUrlInput" oninput="app.onCustomShareUrlEdit(this.value)" class="flex-1 min-w-0 studio-input px-3 py-2 text-xs text-[#3b302b]" />
+              <button type="button" id="btnShortenShareUrl" onclick="app.shortenCurrentShareUrl()" class="px-3 py-2 rounded-xl studio-btn-soft text-xs font-semibold flex items-center gap-1.5 shrink-0" title="Acortar enlace público para compartir por WhatsApp">
+                ✨ Acortar
+              </button>
               <button onclick="app.copyGeneralShareUrl()" class="px-3.5 py-2 rounded-xl studio-btn-primary text-xs font-semibold flex items-center gap-1.5 shrink-0">
                 <i data-lucide="copy" class="w-4 h-4"></i> Copiar Link
               </button>
             </div>
             <p class="text-[11px] text-[#7d6e65] leading-snug">
-              Nota: el enlace público HTTPS automático (<code class="text-[#b56752] font-semibold">trycloudflare.com</code> / <code class="text-[#b56752] font-semibold">lhr.life</code>) se renueva si reiniciás el servidor o la PC. Compartí o descargá siempre el QR vigente mostrado aquí.
+              Nota: al usar <strong>GitHub Pages</strong> tu link es siempre fijo. Si usás vista previa en vivo (<code class="text-[#b56752] font-semibold">trycloudflare.com</code>), el enlace se renueva al reiniciar la PC.
             </p>
 
-            <div class="bg-[#fcf9f5] border border-[#e8dfd3] rounded-2xl p-3.5 space-y-3">
+            <div class="bg-[#fcf9f5] border border-[#e8dfd3] rounded-2xl p-3.5 space-y-2.5">
               <div class="text-[11px] text-[#7d6e65] font-semibold">Vista previa del mensaje para WhatsApp:</div>
               <div class="bg-[#e9f5ee] border border-[#c5e3d2] text-[#2a4736] rounded-2xl p-3 text-xs space-y-1 shadow-sm">
-                <div class="font-bold text-[#3b7559]" id="waPreviewTitle">✨ ¡Estás invitado/a!</div>
+                <div class="font-bold text-[#3b7559]" id="waPreviewTitle">💌 RECIBÍ TU INVITACIÓN</div>
                 <p id="waPreviewText" class="text-[#365442] leading-relaxed break-words"></p>
               </div>
               <button onclick="app.sendGeneralWhatsapp()" class="w-full py-2.5 rounded-xl bg-[#4d8b6e] hover:bg-[#3f785d] text-white text-xs font-semibold flex items-center justify-center gap-2 transition shadow-sm">
                 <i data-lucide="send" class="w-4 h-4"></i> Compartir Ahora por WhatsApp
               </button>
+              <button type="button" onclick="app.downloadClickablePdfInvite()" class="w-full py-2.5 rounded-xl bg-[#fbf3e6] hover:bg-[#f4e3c6] text-[#8c5e24] border border-[#e6cda5] text-xs font-bold flex items-center justify-center gap-2 transition shadow-sm">
+                💌 Tarjeta Clickeable (.PDF &quot;RECIBÍ TU INVITACIÓN&quot; sin link visible)
+              </button>
+              <p class="text-[10px] text-[#8c7b70] leading-snug">
+                En texto de WhatsApp aparece arriba el cartel <strong>&quot;💌 RECIBÍ TU INVITACIÓN&quot;</strong>; si enviás la <strong>Tarjeta .PDF</strong>, el link queda 100% oculto dentro del botón.
+              </p>
             </div>
           </div>
 
