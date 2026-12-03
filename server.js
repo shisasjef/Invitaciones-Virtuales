@@ -335,7 +335,7 @@ function saveGithubConfigSync(cfg) {
   } catch (e) {}
 }
 
-let cloudSyncInFlight = false;
+let cloudSyncPromise = null;
 
 function computeCloudSyncKey(rawSlug, syncSecret) {
   const clean = slugifyText(rawSlug || 'evento');
@@ -413,84 +413,87 @@ function pushCloudRsvpDoc(cloudKey, docObj) {
   });
 }
 
-async function syncCloudRsvpsOnce() {
-  const cloudKey = ensureActiveCloudSyncKey();
-  if (!cloudKey || cloudSyncInFlight) return { imported: 0 };
-  cloudSyncInFlight = true;
-  try {
-    const remote = await fetchCloudRsvpDoc(cloudKey);
-    if (!remote || !Array.isArray(remote.rsvps) || !remote.rsvps.length) {
-      return { imported: 0 };
-    }
-    const localClearedAt = Number(cachedData.clearedAt || 0);
-    const deletedMap =
-      cachedData.deletedRsvps && typeof cachedData.deletedRsvps === 'object' ? cachedData.deletedRsvps : {};
-    if (!Array.isArray(cachedData.guests)) cachedData.guests = [];
-    const demoIds = new Set(['g1', 'g2', 'g3', 'g4', 'g5', 'g6']);
-    let imported = 0;
+function syncCloudRsvpsOnce() {
+  if (cloudSyncPromise) return cloudSyncPromise;
+  cloudSyncPromise = (async () => {
+    const cloudKey = ensureActiveCloudSyncKey();
+    if (!cloudKey) return { imported: 0 };
+    try {
+      const remote = await fetchCloudRsvpDoc(cloudKey);
+      if (!remote || !Array.isArray(remote.rsvps) || !remote.rsvps.length) {
+        return { imported: 0 };
+      }
+      const localClearedAt = Number(cachedData.clearedAt || 0);
+      const deletedMap =
+        cachedData.deletedRsvps && typeof cachedData.deletedRsvps === 'object' ? cachedData.deletedRsvps : {};
+      if (!Array.isArray(cachedData.guests)) cachedData.guests = [];
+      const demoIds = new Set(['g1', 'g2', 'g3', 'g4', 'g5', 'g6']);
+      let imported = 0;
 
-    for (const g of remote.rsvps) {
-      if (!g || typeof g !== 'object' || demoIds.has(g.id)) continue;
-      const guestName = String(g.name || '').trim();
-      if (!guestName) continue;
-      const lowerName = guestName.toLowerCase();
-      const subAt = Number(g.submittedAt || remote.updatedAt || 0);
-      const delTime = Math.max(Number(deletedMap[g.id] || 0), Number(deletedMap[`name:${lowerName}`] || 0));
-      if (subAt <= localClearedAt || subAt <= delTime) continue;
+      for (const g of remote.rsvps) {
+        if (!g || typeof g !== 'object' || demoIds.has(g.id)) continue;
+        const guestName = String(g.name || '').trim();
+        if (!guestName) continue;
+        const lowerName = guestName.toLowerCase();
+        const subAt = Number(g.submittedAt || remote.updatedAt || 0);
+        const delTime = Math.max(Number(deletedMap[g.id] || 0), Number(deletedMap[`name:${lowerName}`] || 0));
+        if (subAt <= localClearedAt || subAt <= delTime) continue;
 
-      const existingIdx = cachedData.guests.findIndex(
-        x => x && ((g.id && x.id === g.id) || (x.name && x.name.toLowerCase() === lowerName))
-      );
-      if (existingIdx >= 0) {
-        const existing = cachedData.guests[existingIdx];
-        if (subAt > Number(existing.submittedAt || 0)) {
-          cachedData.guests[existingIdx] = {
-            ...existing,
+        const existingIdx = cachedData.guests.findIndex(
+          x => x && ((g.id && x.id === g.id) || (x.name && x.name.toLowerCase() === lowerName))
+        );
+        if (existingIdx >= 0) {
+          const existing = cachedData.guests[existingIdx];
+          if (subAt > Number(existing.submittedAt || 0)) {
+            cachedData.guests[existingIdx] = {
+              ...existing,
+              name: guestName,
+              status: g.status || existing.status || 'confirmed',
+              maxPasses: g.maxPasses || existing.maxPasses || 1,
+              adults: Number(g.adults ?? existing.adults ?? 0),
+              kids: Number(g.kids ?? existing.kids ?? 0),
+              attendeesDiet: Array.isArray(g.attendeesDiet) ? g.attendeesDiet : existing.attendeesDiet || [],
+              phone: g.phone || existing.phone || '',
+              song: g.song || existing.song || '',
+              message: g.message ?? '',
+              table: existing.table || g.table || 'Por asignar',
+              submittedAt: subAt,
+              updatedAt: 'Recién (Web)'
+            };
+            imported++;
+          }
+        } else {
+          cachedData.guests.unshift({
+            id: g.id || `g_${Date.now()}`,
             name: guestName,
-            status: g.status || existing.status || 'confirmed',
-            maxPasses: g.maxPasses || existing.maxPasses || 1,
-            adults: Number(g.adults ?? existing.adults ?? 0),
-            kids: Number(g.kids ?? existing.kids ?? 0),
-            attendeesDiet: Array.isArray(g.attendeesDiet) ? g.attendeesDiet : existing.attendeesDiet || [],
-            phone: g.phone || existing.phone || '',
-            song: g.song || existing.song || '',
-            message: g.message ?? '',
-            table: existing.table || g.table || 'Por asignar',
+            status: g.status || 'confirmed',
+            maxPasses: g.maxPasses || Math.max(1, Number(g.adults || 0) + Number(g.kids || 0)),
+            adults: Number(g.adults ?? 0),
+            kids: Number(g.kids ?? 0),
+            attendeesDiet: Array.isArray(g.attendeesDiet) ? g.attendeesDiet : [],
+            phone: g.phone || '',
+            song: g.song || '',
+            message: g.message || '',
+            table: g.table || 'Por asignar',
             submittedAt: subAt,
             updatedAt: 'Recién (Web)'
-          };
+          });
           imported++;
         }
-      } else {
-        cachedData.guests.unshift({
-          id: g.id || `g_${Date.now()}`,
-          name: guestName,
-          status: g.status || 'confirmed',
-          maxPasses: g.maxPasses || Math.max(1, Number(g.adults || 0) + Number(g.kids || 0)),
-          adults: Number(g.adults ?? 0),
-          kids: Number(g.kids ?? 0),
-          attendeesDiet: Array.isArray(g.attendeesDiet) ? g.attendeesDiet : [],
-          phone: g.phone || '',
-          song: g.song || '',
-          message: g.message || '',
-          table: g.table || 'Por asignar',
-          submittedAt: subAt,
-          updatedAt: 'Recién (Web)'
-        });
-        imported++;
       }
-    }
 
-    if (imported > 0) {
-      cachedData.updatedAt = Date.now();
-      saveStateToDiskAsync();
+      if (imported > 0) {
+        cachedData.updatedAt = Date.now();
+        saveStateToDiskAsync();
+      }
+      return { imported };
+    } catch (e) {
+      return { imported: 0, error: e.message };
+    } finally {
+      cloudSyncPromise = null;
     }
-    return { imported };
-  } catch (e) {
-    return { imported: 0, error: e.message };
-  } finally {
-    cloudSyncInFlight = false;
-  }
+  })();
+  return cloudSyncPromise;
 }
 
 async function resolveGithubStatusInfo() {
