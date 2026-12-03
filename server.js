@@ -104,7 +104,7 @@ function getMediaEntry(cacheKey, uri) {
   return parsed;
 }
 
-function buildGuestSafeData(data) {
+function buildGuestSafeData(data, parsedUrl = null) {
   if (!data || !data.state) return data;
   const guestState = { ...data.state };
   if (typeof guestState.coverImage === 'string' && guestState.coverImage.startsWith('data:image/')) {
@@ -117,7 +117,24 @@ function buildGuestSafeData(data) {
         : img
     );
   }
-  return { state: guestState, guests: data.guests, updatedAt: data.updatedAt };
+  let safeGuests = [];
+  if (parsedUrl && parsedUrl.searchParams && Array.isArray(data.guests)) {
+    const gid = parsedUrl.searchParams.get('gid');
+    const guestName = parsedUrl.searchParams.get('guest');
+    let match = null;
+    if (gid) {
+      match = data.guests.find(g => g && g.id === gid) || null;
+    }
+    if (!match && guestName) {
+      match =
+        data.guests.find(g => g && g.name && g.name.toLowerCase() === guestName.toLowerCase()) ||
+        null;
+    }
+    if (match) {
+      safeGuests = [{ ...match, phone: '' }];
+    }
+  }
+  return { state: guestState, guests: safeGuests, updatedAt: data.updatedAt };
 }
 
 function serveCachedDataImage(res, cacheKey, src) {
@@ -506,6 +523,41 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
+function formatWhatsappPhone(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  const hasExplicitIntl = trimmed.startsWith('+') || trimmed.startsWith('00');
+  let digits = trimmed.replace(/\D/g, '');
+  if (!digits) return '';
+  if (trimmed.startsWith('00')) digits = digits.slice(2);
+  if (hasExplicitIntl && !digits.startsWith('54')) return digits;
+  if (digits.startsWith('54')) {
+    let rest = digits.slice(2);
+    if (rest.startsWith('9')) rest = rest.slice(1);
+    if (rest.startsWith('0')) rest = rest.slice(1);
+    if (rest.startsWith('1115') && rest.length === 12) rest = '11' + rest.slice(4);
+    return '549' + rest;
+  }
+  if (digits.startsWith('0')) {
+    let rest = digits.slice(1);
+    if (rest.startsWith('1115') && rest.length === 12) {
+      rest = '11' + rest.slice(4);
+    } else if (rest.length === 12) {
+      for (const areaLen of [2, 3, 4]) {
+        if (rest.slice(areaLen, areaLen + 2) === '15') {
+          rest = rest.slice(0, areaLen) + rest.slice(areaLen + 2);
+          break;
+        }
+      }
+    }
+    return '549' + rest;
+  }
+  if (digits.length === 10 && digits.startsWith('15')) return '54911' + digits.slice(2);
+  if (digits.length === 12 && digits.startsWith('1115')) return '54911' + digits.slice(4);
+  if (digits.length === 10) return '549' + digits;
+  return digits;
+}
+
 function buildServerInvitationHtml(s, activeGuest = null) {
   const target = s.eventDate ? new Date(s.eventDate).getTime() : 0;
   const diff = target && !Number.isNaN(target) ? Math.max(0, target - Date.now()) : 0;
@@ -663,7 +715,7 @@ function buildServerInvitationHtml(s, activeGuest = null) {
   };
 
   const blocksHtml = sections.filter(sec => sec && sec.enabled).map(sec => renderBlock(sec.id)).join('');
-  const salonWaPhone = String(s.salonWhatsapp || '').replace(/\D/g, '');
+  const salonWaPhone = formatWhatsappPhone(s.salonWhatsapp);
   const salonFooterHtml = s.enableSalonBranding
     ? `<div class="mx-4 mt-8 mb-6 p-5 rounded-3xl border text-center space-y-3" style="background: var(--inv-surface); border-color: var(--inv-border);">
         <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest" style="background: var(--inv-primary-light); color: var(--inv-primary);">🏛️ Celebración Realizada en</div>
@@ -1019,7 +1071,7 @@ const server = http.createServer((req, res) => {
   // Endpoint 2: Obtener el estado actual del evento e invitados
   if (pathname === '/api/state' && req.method === 'GET') {
     const isGuestStateReq = parsedUrl.searchParams.get('mode') === 'guest';
-    const responseData = isGuestStateReq ? buildGuestSafeData(cachedData) : cachedData;
+    const responseData = isGuestStateReq ? buildGuestSafeData(cachedData, parsedUrl) : cachedData;
     sendCompressed(req, res, 200, 'application/json; charset=utf-8', JSON.stringify(responseData));
     return;
   }
@@ -1106,7 +1158,80 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Endpoint 3: Guardar / sincronizar estado desde el Estudio o desde un invitado RSVP
+  // Endpoint 3A: Guardar confirmación individual (RSVP) desde el celular de un invitado sin pisar ni exponer la lista completa
+  if (pathname === '/api/rsvp' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => {
+      body += chunk;
+      if (body.length > 2 * 1024 * 1024) {
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      try {
+        const incoming = body ? JSON.parse(body) : {};
+        const guest = incoming && incoming.guest;
+        const guestName = guest && typeof guest === 'object' ? String(guest.name || '').trim() : '';
+        if (!guest || typeof guest !== 'object' || !guestName) {
+          sendCompressed(
+            req,
+            res,
+            400,
+            'application/json; charset=utf-8',
+            JSON.stringify({ ok: false, error: 'Nombre del invitado requerido' })
+          );
+          return;
+        }
+        if (!Array.isArray(cachedData.guests)) cachedData.guests = [];
+        const lowerName = guestName.toLowerCase();
+        const existingIdx = cachedData.guests.findIndex(
+          x => x && ((guest.id && x.id === guest.id) || (x.name && x.name.toLowerCase() === lowerName))
+        );
+        let savedRecord;
+        if (existingIdx >= 0) {
+          const existing = cachedData.guests[existingIdx];
+          savedRecord = {
+            ...existing,
+            name: guestName,
+            status: guest.status || existing.status || 'confirmed',
+            maxPasses: guest.maxPasses || existing.maxPasses || 1,
+            adults: Number(guest.adults ?? existing.adults ?? 0),
+            kids: Number(guest.kids ?? existing.kids ?? 0),
+            attendeesDiet: Array.isArray(guest.attendeesDiet) ? guest.attendeesDiet : existing.attendeesDiet || [],
+            phone: guest.phone || existing.phone || '',
+            song: guest.song || existing.song || '',
+            message: guest.message ?? '',
+            table: existing.table || guest.table || 'Por asignar',
+            updatedAt: 'Recién'
+          };
+          cachedData.guests[existingIdx] = savedRecord;
+        } else {
+          savedRecord = {
+            ...guest,
+            id: guest.id || 'g_' + Date.now(),
+            name: guestName,
+            table: guest.table || 'Por asignar',
+            updatedAt: 'Recién'
+          };
+          cachedData.guests.unshift(savedRecord);
+        }
+        cachedData.updatedAt = Date.now();
+        saveStateToDiskAsync();
+        sendCompressed(
+          req,
+          res,
+          200,
+          'application/json; charset=utf-8',
+          JSON.stringify({ ok: true, guest: savedRecord, updatedAt: cachedData.updatedAt })
+        );
+      } catch (e) {
+        sendCompressed(req, res, 400, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: e.message }));
+      }
+    });
+    return;
+  }
+
+  // Endpoint 3: Guardar / sincronizar estado desde el Estudio
   if (pathname === '/api/state' && req.method === 'POST') {
     let body = '';
     req.on('data', chunk => {
@@ -1151,7 +1276,26 @@ const server = http.createServer((req, res) => {
           mediaCache.clear();
           warmMediaStore(cachedData.state);
         }
-        if (Array.isArray(incoming.guests)) cachedData.guests = incoming.guests;
+        if (Array.isArray(incoming.guests)) {
+          if (incoming.isStudio === true || Boolean(incoming.state)) {
+            cachedData.guests = incoming.guests;
+          } else {
+            const demoIds = new Set(['g1', 'g2', 'g3', 'g4', 'g5', 'g6']);
+            if (!Array.isArray(cachedData.guests)) cachedData.guests = [];
+            for (const g of incoming.guests) {
+              if (!g || typeof g !== 'object' || demoIds.has(g.id) || !String(g.name || '').trim()) continue;
+              const lowerName = String(g.name).trim().toLowerCase();
+              const idx = cachedData.guests.findIndex(
+                x => x && ((g.id && x.id === g.id) || (x.name && x.name.toLowerCase() === lowerName))
+              );
+              if (idx >= 0) {
+                cachedData.guests[idx] = { ...cachedData.guests[idx], ...g, id: cachedData.guests[idx].id };
+              } else {
+                cachedData.guests.unshift(g);
+              }
+            }
+          }
+        }
         cachedData.updatedAt = Date.now();
         saveStateToDiskAsync();
         sendCompressed(
@@ -1464,7 +1608,7 @@ const server = http.createServer((req, res) => {
       parsedUrl.searchParams.get('guest')
     );
 
-    const payloadToInject = isGuestReq ? buildGuestSafeData(cachedData) : cachedData;
+    const payloadToInject = isGuestReq ? buildGuestSafeData(cachedData, parsedUrl) : cachedData;
     const s = (payloadToInject && payloadToInject.state) || {
       theme: 'romantic',
       titleFont: 'Great Vibes',
@@ -1479,7 +1623,7 @@ const server = http.createServer((req, res) => {
       const guestNameParam = parsedUrl.searchParams.get('guest');
       const maxParam = parseInt(parsedUrl.searchParams.get('max') || '0', 10);
       const tblParam = parsedUrl.searchParams.get('tbl') || '';
-      const guestList = Array.isArray(payloadToInject && payloadToInject.guests) ? payloadToInject.guests : [];
+      const guestList = Array.isArray(cachedData && cachedData.guests) ? cachedData.guests : [];
       let activeGuest = null;
       if (gid) {
         activeGuest = guestList.find(g => g.id === gid) || null;

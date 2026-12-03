@@ -414,17 +414,22 @@ class InvitaStudioApp {
     if (!this.state.waxShape) this.state.waxShape = 'classic-drops';
     this.sanitizeSectionsOrder();
 
-    if (this.isGuestLinkMode && injectedServerData && Array.isArray(injectedServerData.guests) && injectedServerData.guests.length) {
-      this.guests = injectedServerData.guests.map(g => this.normalizeGuestRecord(g));
-    } else if (savedGuests && localUpdatedAt >= serverUpdatedAt) {
+    if (this.isGuestLinkMode) {
+      this.guests =
+        injectedServerData && Array.isArray(injectedServerData.guests)
+          ? injectedServerData.guests.map(g => this.normalizeGuestRecord(g))
+          : [];
+    } else if (Array.isArray(savedGuests) && localUpdatedAt >= serverUpdatedAt) {
       this.guests = savedGuests.map(g => this.normalizeGuestRecord(g));
-    } else if (injectedServerData && Array.isArray(injectedServerData.guests) && injectedServerData.guests.length) {
+    } else if (injectedServerData && Array.isArray(injectedServerData.guests)) {
       this.guests = injectedServerData.guests.map(g => this.normalizeGuestRecord(g));
+    } else if (Array.isArray(savedGuests)) {
+      this.guests = savedGuests.map(g => this.normalizeGuestRecord(g));
     } else {
-      this.guests = (savedGuests || JSON.parse(JSON.stringify(INITIAL_GUESTS))).map(g => this.normalizeGuestRecord(g));
+      this.guests = JSON.parse(JSON.stringify(INITIAL_GUESTS)).map(g => this.normalizeGuestRecord(g));
     }
 
-    if (this.isStaticPagesMode) {
+    if (this.isGuestLinkMode && !this.guests.length) {
       try {
         const myRsvp = JSON.parse(localStorage.getItem(`invitaStudio_myRsvp_${window.location.pathname}`) || 'null');
         if (myRsvp && myRsvp.id) {
@@ -620,7 +625,12 @@ class InvitaStudioApp {
           this.customShareUrl = '';
         }
 
-        const stateEndpoint = `${base}/api/state${this.isGuestLinkMode ? '?mode=guest' : ''}`;
+        let stateEndpoint = `${base}/api/state`;
+        if (this.isGuestLinkMode) {
+          const qs = new URLSearchParams(window.location.search);
+          qs.set('mode', 'guest');
+          stateEndpoint = `${base}/api/state?${qs.toString()}`;
+        }
         const stateRes = await this.fetchWithTimeout(stateEndpoint, {}, 6000);
         if (stateRes && stateRes.ok) {
           const remoteData = await stateRes.json();
@@ -631,7 +641,7 @@ class InvitaStudioApp {
             // En modo invitado, usar SIEMPRE el estado actual del servidor
             this.state = { ...this.state, ...remoteData.state };
             this.sanitizeSectionsOrder();
-            if (Array.isArray(remoteData.guests) && remoteData.guests.length) {
+            if (Array.isArray(remoteData.guests) && (remoteData.guests.length || !this.lastActivePassGuestId)) {
               this.guests = remoteData.guests.map(g => this.normalizeGuestRecord(g));
             }
             this.lastServerTimestamp = remoteUpdatedAt;
@@ -640,7 +650,7 @@ class InvitaStudioApp {
               // El servidor tiene un evento más reciente: adoptarlo
               this.state = { ...this.state, ...remoteData.state };
               this.sanitizeSectionsOrder();
-              if (Array.isArray(remoteData.guests) && remoteData.guests.length) {
+              if (Array.isArray(remoteData.guests)) {
                 this.guests = remoteData.guests.map(g => this.normalizeGuestRecord(g));
               }
               this.lastServerTimestamp = remoteUpdatedAt;
@@ -663,13 +673,36 @@ class InvitaStudioApp {
     this.serverOnline = false;
   }
 
-  async syncToServer() {
-    if (this.isStaticPagesMode) return;
+  async submitGuestRsvpToServer(guestRecord) {
+    if (this.isStaticPagesMode || !guestRecord) return;
     const isHttp = window.location.protocol.startsWith('http');
     const targetBase = isHttp ? '' : 'http://localhost:8080';
-    const payload = this.isGuestLinkMode
-      ? { guests: this.guests }
-      : { state: this.state, guests: this.guests };
+    try {
+      const res = await this.fetchWithTimeout(
+        `${targetBase}/api/rsvp`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guest: guestRecord })
+        },
+        5000
+      );
+      if (res && res.ok) {
+        const data = await res.json();
+        if (data && data.updatedAt) {
+          this.lastServerTimestamp = data.updatedAt;
+        }
+      }
+    } catch (e) {
+      // Silencioso si el servidor no responde
+    }
+  }
+
+  async syncToServer() {
+    if (this.isStaticPagesMode || this.isGuestLinkMode) return;
+    const isHttp = window.location.protocol.startsWith('http');
+    const targetBase = isHttp ? '' : 'http://localhost:8080';
+    const payload = { isStudio: true, state: this.state, guests: this.guests };
     try {
       const res = await this.fetchWithTimeout(
         `${targetBase}/api/state`,
@@ -2019,7 +2052,7 @@ class InvitaStudioApp {
         <h4 class="invitation-heading text-2xl font-bold">${s.salonName}</h4>
         <p class="text-xs opacity-75 leading-relaxed max-w-md mx-auto">${s.salonSlogan}</p>
         <div class="pt-1 flex justify-center">
-          <a href="https://wa.me/${(s.salonWhatsapp || '').replace(/\D/g, '')}?text=${encodeURIComponent('Hola ' + s.salonName + '! Vi la invitación virtual de ' + s.title + ' y quería consultar por fechas disponibles para un evento.')}" target="_blank" class="inv-btn-outline text-xs">
+          <a href="https://wa.me/${this.formatWhatsappPhone(s.salonWhatsapp)}?text=${encodeURIComponent('Hola ' + s.salonName + '! Vi la invitación virtual de ' + s.title + ' y quería consultar por fechas disponibles para un evento.')}" target="_blank" class="inv-btn-outline text-xs">
             💬 Consultar al Salón por WhatsApp
           </a>
         </div>
@@ -2623,6 +2656,11 @@ class InvitaStudioApp {
       try {
         localStorage.setItem(`invitaStudio_myRsvp_${window.location.pathname}`, JSON.stringify(guestRecord));
       } catch (e) {}
+    } else if (this.isGuestLinkMode) {
+      try {
+        localStorage.setItem(`invitaStudio_myRsvp_${window.location.pathname}`, JSON.stringify(guestRecord));
+      } catch (e) {}
+      this.submitGuestRsvpToServer(guestRecord);
     } else {
       this.saveToStorage(true);
       this.populatePreviewGuestSelector();
@@ -2643,7 +2681,7 @@ class InvitaStudioApp {
       this.showToast(`🎉 ¡Asistencia y menús de ${name} registrados!`);
     } else {
       if (this.isStaticPagesMode && this.state.organizerWhatsapp) {
-        const hostPhone = (this.state.organizerWhatsapp || '').replace(/\D/g, '');
+        const hostPhone = this.formatWhatsappPhone(this.state.organizerWhatsapp);
         const decMsg =
           `💌 *RESPUESTA DE ASISTENCIA — ${this.state.title}*\n\n` +
           `👤 *Invitado/Familia:* ${name}\n` +
@@ -2656,6 +2694,41 @@ class InvitaStudioApp {
       }
       this.showToast(`Respuesta de ${name} guardada. ¡Gracias por avisarnos!`);
     }
+  }
+
+  formatWhatsappPhone(raw) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return '';
+    const hasExplicitIntl = trimmed.startsWith('+') || trimmed.startsWith('00');
+    let digits = trimmed.replace(/\D/g, '');
+    if (!digits) return '';
+    if (trimmed.startsWith('00')) digits = digits.slice(2);
+    if (hasExplicitIntl && !digits.startsWith('54')) return digits;
+    if (digits.startsWith('54')) {
+      let rest = digits.slice(2);
+      if (rest.startsWith('9')) rest = rest.slice(1);
+      if (rest.startsWith('0')) rest = rest.slice(1);
+      if (rest.startsWith('1115') && rest.length === 12) rest = '11' + rest.slice(4);
+      return '549' + rest;
+    }
+    if (digits.startsWith('0')) {
+      let rest = digits.slice(1);
+      if (rest.startsWith('1115') && rest.length === 12) {
+        rest = '11' + rest.slice(4);
+      } else if (rest.length === 12) {
+        for (const areaLen of [2, 3, 4]) {
+          if (rest.slice(areaLen, areaLen + 2) === '15') {
+            rest = rest.slice(0, areaLen) + rest.slice(areaLen + 2);
+            break;
+          }
+        }
+      }
+      return '549' + rest;
+    }
+    if (digits.length === 10 && digits.startsWith('15')) return '54911' + digits.slice(2);
+    if (digits.length === 12 && digits.startsWith('1115')) return '54911' + digits.slice(4);
+    if (digits.length === 10) return '549' + digits;
+    return digits;
   }
 
   sendRsvpConfirmationToHost() {
@@ -2675,7 +2748,7 @@ class InvitaStudioApp {
       (g.song ? `🎵 *Canción para el DJ:* ${g.song}\n` : '') +
       (g.message ? `💌 *Mensaje:* "${g.message}"` : '');
 
-    const hostPhone = (this.state.organizerWhatsapp || '').replace(/\D/g, '');
+    const hostPhone = this.formatWhatsappPhone(this.state.organizerWhatsapp);
     const waUrl = hostPhone
       ? `https://wa.me/${hostPhone}?text=${encodeURIComponent(msg)}`
       : `https://wa.me/?text=${encodeURIComponent(msg)}`;
@@ -3357,7 +3430,7 @@ class InvitaStudioApp {
     const mode = this.qrTargetMode || 'invitation';
 
     if (mode === 'whatsapp') {
-      const phone = (s.organizerWhatsapp || s.salonWhatsapp || '').replace(/\D/g, '');
+      const phone = this.formatWhatsappPhone(s.organizerWhatsapp || s.salonWhatsapp);
       const text = `¡Hola! Quiero confirmar mi asistencia para ${s.title} (${s.dateDisplay}).`;
       const url = phone
         ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
@@ -3456,7 +3529,7 @@ class InvitaStudioApp {
     if (!g) return;
     const url = this.getGuestPersonalizedUrl(g);
     const msg = `✨ ¡Hola *${g.name}*! Con mucha alegría te compartimos tu invitación especial para *${this.state.title}* (${this.state.dateDisplay}).\n\n🎟️ Hemos reservado *${g.maxPasses} ${g.maxPasses === 1 ? 'lugar' : 'lugares'}* para ustedes.\nTocá el siguiente enlace para abrir el sobre y confirmar asistencia:\n${url}`;
-    const phoneClean = (g.phone || '').replace(/\D/g, '');
+    const phoneClean = this.formatWhatsappPhone(g.phone);
     const waUrl = phoneClean
       ? `https://wa.me/${phoneClean}?text=${encodeURIComponent(msg)}`
       : `https://wa.me/?text=${encodeURIComponent(msg)}`;
